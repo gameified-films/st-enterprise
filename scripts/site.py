@@ -9,6 +9,13 @@ out = Path("build")
 if out.exists():
     raise SystemExit("Choose an empty destination by moving the previous build/ aside first.")
 source = (base / "index.html").read_text()
+guide = Path("AGENTS.md")
+if not guide.read_text().startswith("# Star Trek Enterprise contributor guide\n"):
+    raise SystemExit("Expected the public Star Trek Enterprise contributor guide.")
+source = source.replace(
+    "</head>",
+    '  <link rel="help" type="text/markdown" href="/AGENTS.md" title="Contributor guide" />\n  </head>',
+)
 module, = (base / "assets").glob("index-*.js")
 code = module.read_text()
 # The hosted player supplies the video URL, including Safari blob playback.
@@ -35,7 +42,7 @@ source=source.replace('<div id="titleCard">','''<div id="titleCard">
          Films &amp; downloads
         </button>''')
 source=source.replace('Enter bridge <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>', 'Enter bridge')
-source=source.replace('<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>', '<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>\n              <p><a href="/films/">Watch and download First Light</a></p>')
+source=source.replace('<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>', '<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>\n              <p><a href="/films/">Watch and download First Light</a></p>\n              <p><a href="/AGENTS.md" target="_blank" rel="noopener">Contributor guide (Markdown)</a></p>')
 source=source.replace('<script type="module" crossorigin', '<script src="./assets/playback.js"></script>\n    <script type="module" crossorigin')
 source=source.replace('  </body>', '''    <script>
       const player = document.getElementById('film')
@@ -53,6 +60,7 @@ source=source.replace('  </body>', '''    <script>
 source=source.replace('src="./assets/bridge.js"','src="./assets/bridge.js?v=8"')
 
 copies = {
+    guide: "AGENTS.md",
     Path("site/films/index.html"): "films/index.html",
     Path("site/playback.js"): "assets/playback.js",
 }

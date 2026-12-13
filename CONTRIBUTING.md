@@ -14,7 +14,7 @@ Please credit [gameified-films](https://github.com/gameified-films/st-enterprise
    npm run dev
    ```
 
-3. Choose **Enter bridge** at [localhost:3000](http://localhost:3000). Check the doors, movement, seats, forward window and pause menu. Test your changes on the controls and screen sizes they affect. With the [optional media](README.md#optional-media-and-tests) and Chromium available, run `npm run offline` followed by `npm test`.
+3. Choose **Enter bridge** at [localhost:3000](http://localhost:3000). Check the doors, movement, seats, forward window and pause menu. Test your changes on the controls and screen sizes they affect. With the [optional media](AGENTS.md#optional-media) and Chromium available, run `npm run offline` followed by `npm test`.
 4. Review `git diff --cached` and your commit identity before committing. Keep credentials, personal information, local media, dependencies and generated builds out of the pull request. Include the source and redistribution terms for any new third-party assets.
 5. Push your branch with `git push -u origin improve-bridge`. Open a pull request against **gameified-films/st-enterprise → main**. Describe the change and checks performed, mention skipped tests and include screenshots for visual changes. Follow the repository's review and branch protection rules.
 
