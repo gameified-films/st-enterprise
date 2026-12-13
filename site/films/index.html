@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050a13">
+<title>First Light · Films and downloads</title>
+<meta name="description" content="Watch and download the 42-second and 28-second editions of First Light, a fan-made cinematic aboard the USS Enterprise.">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;background:#040914;color:#f2f8ff;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse 70% 48% at 60% 0%,#11223d8a,transparent),linear-gradient(#060d19,#040913);min-height:100svh}
+a,button{font:inherit;color:#e5f3ff;cursor:pointer;text-decoration:none;touch-action:manipulation}
+a:focus-visible,button:focus-visible{outline:2px solid #aedaff;outline-offset:3px}
+a:hover{color:#fff}
+svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;width:18px;height:18px;flex-shrink:0}
+main{max-width:1250px;margin:auto;padding:max(20px,env(safe-area-inset-top)) max(5vw,20px) max(30px,env(safe-area-inset-bottom))}
+header,section,footer,.labels,.row{display:flex;align-items:center;justify-content:space-between;gap:18px}
+header{margin-bottom:clamp(22px,5vh,52px)}
+.brand,small{display:flex;align-items:center;font-size:.81rem;letter-spacing:.19em;font-weight:500;color:#abcae9;gap:14px}
+.brand i{width:52px;height:1px;background:#9cd1ff88;box-shadow:0 0 5px #0c84ff}
+.bridge{display:flex;align-items:center;gap:9px;min-height:42px;padding:0 18px;border-radius:30px;border:1px solid #bfdfff47;background:#1122398a;font-size:.94rem;font-weight:550}
+.bridge:hover{background:#1b3454}
+h1{font-size:clamp(2.2rem,5.2vw,4.45rem);font-weight:400;text-transform:uppercase;letter-spacing:.145em;margin:0;line-height:1.1;background:linear-gradient(#8dbce3,#fff 40%,#c7dcf4 75%,#95b4da);background-clip:text;color:transparent}
+p{margin:0;color:#aec3dc}
+section{margin-bottom:22px;align-items:flex-end}
+#now{font-size:.96rem;color:#c1d9ef;letter-spacing:.035em}
+.player{position:relative;background:#010307;border-radius:13px;overflow:hidden;box-shadow:0 0 0 1px #a6d7ff24,0 15px 54px #0003}
+video{vertical-align:top;width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.player{aspect-ratio:20/9;max-height:65svh;margin:auto}
+.player.portrait{aspect-ratio:9/16;height:65svh;width:auto;max-width:100%}
+.player.square{aspect-ratio:1;max-width:100%;height:min(65svh,88vw)}
+#problem{text-align:center;color:#ffdcad;margin-top:10px}
+h2{font-size:1.14rem;font-weight:550;margin:0;letter-spacing:.01em}
+.labels{margin:30px 0 13px}
+.labels span{color:#aac2dc;font-size:.875rem}
+.row{border-top:1px solid #b4d4ff24;min-height:73px}
+.row:last-child{border-bottom:1px solid #b4d4ff24}
+.track{display:flex;align-items:center;gap:15px;flex:1;font-weight:550}
+.symbol{width:35px;display:flex;justify-content:center}
+.symbol i{height:14px;width:30px;border:1.6px solid #9ccaf4;border-radius:3px;background:#36557840}
+#portrait .symbol i{height:26px;width:15px}
+#square .symbol i{height:21px;width:21px}
+.track span{line-height:1.45}
+.track em{display:block;color:#9bb0c9;font-style:normal;font-weight:400;font-size:.85rem;font-variant-numeric:tabular-nums}
+.variant{display:flex;align-items:center;border-radius:9px;border:1px solid #99bcde47;background:#12213988;min-height:44px}
+.variant.active{border-color:#8bc5fa99;background:#1c3855}
+.variant button,.variant a{display:flex;align-items:center;justify-content:center;font-size:.9375rem;min-height:44px;gap:8px;border:0;background:none}
+.variant button{min-width:132px;padding:0 12px;border-radius:8px 0 0 8px}
+.variant a{padding:0 16px;border-radius:0 8px 8px 0;position:relative;color:#cde6ff}
+.variant a:before{content:"";position:absolute;left:0;top:25%;height:50%;width:1px;background:#a7cdef40}
+.variant button:hover,.variant a:hover{background:#72a6ec26}
+.variant button svg{height:15px;width:15px;fill:currentColor;stroke:none}
+footer{margin-top:22px;color:#91a6bf;font-size:.88rem;align-items:flex-start}
+footer a{white-space:nowrap;border-bottom:1px solid #86aece77}
+@media (max-width:870px){
+ .row{gap:9px}.variant a{padding:0 13px}.variant button{min-width:117px}.variant a span{display:none}
+ .track{gap:8px}.brand{letter-spacing:.13em;font-size:.76rem}.brand i{width:30px}
+}
+@media (max-width:625px){
+ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+ header{margin-bottom:25px}.bridge{font-size:.875rem;padding:0 15px}.bridge svg{display:none}.brand{gap:9px;letter-spacing:.09em}
+ section{align-items:flex-start;flex-direction:column;gap:8px;margin-bottom:16px}
+ .row{flex-wrap:wrap;padding:13px 0 16px;row-gap:12px}.track{flex-basis:100%;font-size:1rem}
+ .track span{display:flex;align-items:center;justify-content:space-between;width:100%}
+ .symbol{width:28px;margin-right:3px}#portrait .symbol i{height:23px;width:13px}
+ .labels{margin-top:24px}.labels span{font-size:.8rem}h2{font-size:1rem}
+ .variant{flex:1 1 42%}.variant button{min-width:0;flex:1;padding:0 2px;font-size:.875rem;gap:4px}
+ .variant a{padding:0;width:46px}.variant button svg{height:14px;width:14px}
+ footer{flex-direction:column;gap:12px}.player{border-radius:9px}.player.portrait{height:min(60svh,159vw)}
+}
+@media (max-width:350px){.brand i,.brand b,.variant button svg{display:none}.track em{font-size:.76rem}.bridge{padding:0 12px}.labels span{font-size:.75rem}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><b>U.S.S.</b><i></i>NCC–1701</div><a class="bridge" href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20 11 4Q12 2 13 4l8 16-9-5z"/></svg>Enter bridge</a></header>
+<section><h1>First Light</h1><p id="now">Widescreen · Extended · 0:42</p></section>
+<div class="player" id="screen"><video id="film" playsinline controls preload="metadata" poster="wide.jpg" aria-label="First Light, widescreen extended"></video></div>
+<p id="problem" role="status" hidden>Playback failed. Try downloading the MP4 below.</p>
+<div class="labels"><h2>Watch or download</h2><span>MP4 · Stereo</span></div>
+<div id="choices"></div>
+<footer><p>Unofficial Star Trek fan film. Music by Michael Giacchino, “Enterprising Young Men”.</p><a href="/space/CREDITS.txt">Image credits</a></footer>
+</main>
+<script src="/assets/playback.js"></script>
+<script>
+const film=document.querySelector('#film'),screenBox=document.querySelector('#screen'),now=document.querySelector('#now')
+const params=new URLSearchParams(location.search)
+const formats=[
+ ['wide','Widescreen','Widescreen','1920 × 864 · 24 fps'],
+ ['portrait','Reels-9x16','Reels 9:16','1080 × 1920 · 30 fps'],
+ ['square','Square-1x1','Square 1:1','1080 × 1080 · 30 fps']
+]
+const play='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 3 12 7-12 7Z"/></svg>'
+const save='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M4 15v5h16v-5"/></svg>'
+let current
+for(const [id,slug,shape,detail] of formats){
+ const row=document.createElement('div')
+ row.className='row'
+ row.id=id
+ row.innerHTML='<div class="track"><div class="symbol" aria-hidden="true"><i></i></div><span>'+shape+'<em>'+detail+'</em></span></div>'
+ for(const sec of [42,28]){
+  const file='First-Light-'+slug+'-'+sec+'s.mp4'
+  const group=document.createElement('div')
+  group.className='variant'
+  const cut=sec===42?'Extended':'Original'
+  const name=shape+' · '+cut+' · 0:'+sec
+  const label=shape+' '+cut+', '+sec+' seconds'
+  group.innerHTML='<button aria-label="Play '+label+'" aria-pressed="false">'+play+cut+' '+sec+'s</button><a href="'+file+'" download="'+file+'" aria-label="Download '+label+'" title="Download '+label+'">'+save+'<span>Download</span></a>'
+  const button=group.querySelector('button')
+  let ready=false
+  function select(start){
+   if(current!==group){
+    if(current){current.classList.remove('active');current.querySelector('button').setAttribute('aria-pressed','false')}
+    current=group; group.classList.add('active');button.setAttribute('aria-pressed','true')
+    screenBox.className='player '+id
+    film.poster=id+'.jpg'
+    film.setAttribute('aria-label','First Light, '+label)
+    document.querySelector('#problem').hidden=true
+    ready=false
+    now.textContent='Loading '+shape+'…'
+    firstLight.load(film,file,()=>{
+      ready=true
+      now.textContent=name
+      if(start) film.play().catch(()=>{ if(current===group) now.textContent='Tap the video to play · 0:'+sec })
+    },()=>{document.querySelector('#problem').hidden=false})
+    if(start)history.replaceState(null,'','?format='+id+'&cut='+sec)
+   }
+   else if(start && ready) film.play().catch(()=>{})
+   if(start){
+    screenBox.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+   }
+  }
+  if(firstLight.appleTouch && navigator.canShare && navigator.share){
+    const saveLink=group.querySelector('a')
+    saveLink.onclick=(event)=>{
+      const copy=firstLight.file()
+      if(!copy || copy.name!==file || !navigator.canShare({files:[copy]}))return
+      event.preventDefault()
+      navigator.share({files:[copy]}).catch(error=>{
+        if(error.name!=='AbortError') location.assign(saveLink.href)
+      })
+    }
+  }
+  button.onclick=()=>select(true)
+  film.addEventListener('playing',()=>{if(current===group) now.textContent=name})
+  if(id===(formats.some(f=>f[0]===params.get('format'))?params.get('format'):'wide') && sec===(params.get('cut')==='28'?28:42))select(false)
+  row.append(group)
+ }
+ document.querySelector('#choices').append(row)
+}
+if(firstLight.appleTouch){
+ const tip=document.createElement('p')
+ tip.textContent='On iPhone, play your chosen cut, then tap its download icon. Choose Save Video or Save to Files in the share sheet.'
+ tip.style.cssText='font-size:.9rem;line-height:1.45;margin:16px 0;'
+ document.querySelector('#choices').after(tip)
+}
+film.onerror=()=>{document.querySelector('#problem').hidden=false}
+</script>
+</body></html>

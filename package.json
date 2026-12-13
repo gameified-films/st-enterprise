@@ -1,0 +1,21 @@
+{
+  "name": "bridge-01",
+  "version": "1.0.0",
+  "description": "An interactive uncrewed bridge in Three.js",
+  "scripts": {
+    "test": "node tests/tour.mjs",
+    "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 3000 --strictPort",
+    "offline": "npm run build && node scripts/offline.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "vite": "^7.3.8"
+  },
+  "private": true
+}

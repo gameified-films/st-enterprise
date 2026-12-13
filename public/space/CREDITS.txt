@@ -1,0 +1,22 @@
+First Light
+“Enterprising Young Men” by Michael Giacchino, Star Trek (2009).
+Music credit for the live edition. Recordings and films are excluded from this source release.
+
+Earth Day Map, Earth Night Map, Earth Clouds, Moon, and Stars with Milky Way
+by Solar System Scope, https://www.solarsystemscope.com/textures/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+The full-resolution maps in cinematic/maps retain the original pixels.
+Editing history and embedded document identifiers have been removed.
+For the interactive view these are resampled to 4096 by 2048 for Earth
+and the Milky Way and 1024 by 512 for the Moon, then encoded as WebP.
+The renderer shades, combines and animates these textures with atmospheric
+scattering, clouds, a sunlit horizon, lunar phases and ocean reflections.
+The additional point stars and dust lanes are original procedural scenery.
+
+https://www.solarsystemscope.com/textures/download/8k_earth_daymap.jpg
+https://www.solarsystemscope.com/textures/download/8k_earth_nightmap.jpg
+https://www.solarsystemscope.com/textures/download/8k_earth_clouds.jpg
+https://www.solarsystemscope.com/textures/download/8k_stars_milky_way.jpg
+https://www.solarsystemscope.com/textures/download/2k_moon.jpg

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#081522" />
+    <title>USS Enterprise • Bridge 01</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23091122'/%3E%3Cpath d='M9 39 Q14 13 23 6 Q36 18 40 40 L24 28 Z' fill='none' stroke='%23cdeeff' stroke-width='2'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <section id="opening" aria-label="U.S.S. Enterprise opening">
+      <video
+        id="film"
+        playsinline
+        preload="auto"
+        aria-label="The Enterprise above Earth and a tour of its bridge"
+      ></video>
+      <div id="titleCard">
+        <img id="keyArt" src="/departure.webp" alt="" fetchpriority="high" />
+        <div id="billing">
+          <div id="registry"><span>U.S.S.</span><i></i><span>NCC–1701</span></div>
+          <h1 aria-label="Enterprise">
+            <svg role="img" aria-label="Enterprise" viewBox="0 0 641 58">
+              <defs>
+                <linearGradient id="titanium" x1="0" y1="0" x2="0" y2="1">
+                  <stop stop-color="#9dc5ed" />
+                  <stop offset=".29" stop-color="#fff" />
+                  <stop offset=".55" stop-color="#eef9ff" />
+                  <stop offset="1" stop-color="#a1c6ee" />
+                </linearGradient>
+              </defs>
+              <g
+                stroke="url(#titanium)"
+                fill="none"
+                stroke-width="5"
+                stroke-linejoin="miter"
+                stroke-linecap="square"
+              >
+                <path d="M44 5H4V53H44M5 28H38" />
+                <path d="M69 53V5H70L115 53H116V5" />
+                <path d="M138 5H185M161.5 6V53" />
+                <path d="M247 5H207V53H247M209 28H241" />
+                <path d="M273 53V5H301Q318 5 318 18.5T301 32H274M299 32L319 53" />
+                <path d="M343 53V5H371Q388 5 388 19T371 33H344" />
+                <path d="M411 53V5H439Q456 5 456 18.5T439 32H412M437 32L457 53" />
+                <path d="M483 5L483.001 53" />
+                <path d="M551 9C538 1 510 2 510 16Q510 27 531 28T553 40C553 56 526 58 509 48" />
+                <path d="M619 5H579V53H619M581 28H613" />
+              </g>
+            </svg>
+          </h1>
+          <div class="launch">
+            <button id="playOpening" aria-label="Play opening with sound, 42 seconds">
+              <svg viewBox="0 0 24 24">
+                <path d="M5 3.8a1 1 0 0 1 1.52-.86l14.15 8.2a1 1 0 0 1 0 1.72l-14.15 8.2A1 1 0 0 1 5 20.2z" />
+              </svg>
+              Play opening <span>0:42</span>
+            </button>
+            <button id="enterBridge">
+              Enter bridge <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
+            </button>
+          </div>
+          <p id="mediaError" role="alert" hidden>Opening unavailable. You can still enter the bridge.</p>
+        </div>
+      </div>
+      <div id="transport" hidden>
+        <button id="pauseFilm" aria-label="Pause opening" aria-keyshortcuts="Space"></button>
+        <button id="muteFilm" aria-label="Mute opening" aria-keyshortcuts="M"></button>
+        <input
+          type="range"
+          id="seekFilm"
+          aria-label="Opening progress"
+          min="0"
+          max="42"
+          value="0"
+          step="0.05"
+        />
+        <span id="elapsed">0:00</span>
+        <button id="skipFilm" aria-keyshortcuts="Escape">
+          Skip <kbd>Esc</kbd><svg viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14" /></svg>
+        </button>
+      </div>
+    </section>
+    <main id="experience" inert>
+      <canvas
+        id="view"
+        tabindex="0"
+        aria-label="Walkable bridge of the USS Enterprise. Use W A S D to walk, P to lock or unlock the mouse, move the mouse to look around or drag if unlocked, press E to open the bridge doors, sit or stand, and press the question mark key for controls."
+      ></canvas>
+      <div id="vignette" aria-hidden="true"></div>
+      <div id="stick" hidden aria-hidden="true"><span></span></div>
+      <div id="interface">
+        <button id="pauseGame" aria-label="Pause menu" aria-haspopup="dialog" aria-keyshortcuts="Escape">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          Menu <kbd>Esc</kbd>
+        </button>
+        <div class="hint" id="hint">
+          <span class="desktop"
+            ><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span
+            >Walk</span
+          >
+          <span class="desktop"
+            ><svg viewBox="0 0 24 24">
+              <rect x="5" y="2" width="14" height="20" rx="7" />
+              <path d="M12 6v4" /></svg
+            ><span id="lookHint">Drag to look</span></span
+          >
+          <span class="desktop" id="lockHint"><kbd>P</kbd><span id="lockAction">Lock mouse</span></span>
+          <span class="touch">Left thumb to walk · Drag to look</span>
+        </div>
+        <div id="notice" role="status" aria-live="polite"></div>
+        <button id="seat" hidden aria-keyshortcuts="E Enter" aria-live="polite">
+          <kbd>E</kbd>
+          <svg class="touch" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M5 14V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8M4 14h16v4H4zM7 18v3m10-3v3M2 10v4h3m17-4v4h-3"
+            />
+          </svg>
+          <strong id="verb">Sit down</strong>
+          <span class="divider"></span>
+          <span id="station"></span>
+        </button>
+        <div id="tray">
+          <aside id="views" class="sheet" hidden aria-label="Bridge viewpoints">
+            <header>
+              <h2>Viewpoints</h2>
+              <button data-action="dismiss" aria-label="Close viewpoints"></button>
+            </header>
+            <div id="locations"></div>
+          </aside>
+          <aside id="help" class="sheet" hidden aria-label="Bridge controls">
+            <header>
+              <h2>Controls</h2>
+              <button data-action="dismiss" aria-label="Close controls"></button>
+            </header>
+            <div class="touch help-touch">
+              Slide your left thumb to walk. Drag on the right to look. Tap a chair or its prompt to sit. Tap
+              Stand up to leave.
+            </div>
+            <dl>
+              <div>
+                <dt>Walk</dt>
+                <dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd>
+              </div>
+              <div>
+                <dt>Look around</dt>
+                <dd>Mouse <span>or</span> drag</dd>
+              </div>
+              <div>
+                <dt>Look up or down</dt>
+                <dd>PgUp · PgDn</dd>
+              </div>
+              <div>
+                <dt>Mouse lock</dt>
+                <dd><kbd>P</kbd></dd>
+              </div>
+              <div>
+                <dt>Pause menu</dt>
+                <dd><kbd>Esc</kbd></dd>
+              </div>
+              <div>
+                <dt>Walk faster</dt>
+                <dd>Hold Shift</dd>
+              </div>
+              <div>
+                <dt>Open doors, sit or stand</dt>
+                <dd><kbd>E</kbd><span>or</span><kbd>Enter</kbd></dd>
+              </div>
+              <div>
+                <dt>Zoom</dt>
+                <dd>Scroll <span>or</span> <kbd>−</kbd><kbd>+</kbd></dd>
+              </div>
+              <div>
+                <dt>Viewpoints</dt>
+                <dd><kbd>1</kbd><span>to</span><kbd>8</kbd></dd>
+              </div>
+              <div>
+                <dt>Bridge overview</dt>
+                <dd><kbd>R</kbd></dd>
+              </div>
+              <div>
+                <dt>Replay opening</dt>
+                <dd><kbd>I</kbd></dd>
+              </div>
+              <div>
+                <dt>Hide controls</dt>
+                <dd><kbd>H</kbd></dd>
+              </div>
+            </dl>
+            <div class="setting">
+              <button id="hud" aria-keyshortcuts="G" aria-pressed="true">
+                Window HUD <kbd>G</kbd><span class="switch"></span>
+              </button>
+              <button id="flares" aria-keyshortcuts="L" aria-pressed="true">
+                Lens flare <kbd>L</kbd><span class="switch"></span>
+              </button>
+            </div>
+            <details id="credits">
+              <summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>
+              <p>
+                Unofficial 3D study of the 2009 Enterprise bridge. The geometry, displays and ambient sounds
+                were made for this walkthrough.
+              </p>
+              <p>
+                The opening features “Enterprising Young Men” by Michael Giacchino, from the 2009
+                <em>Star Trek</em> soundtrack.
+              </p>
+              <p>
+                References include
+                <a
+                  href="https://movies.trekcore.com/gallery/thumbnails.php?album=548"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >set photography</a
+                >
+                and the
+                <a
+                  href="https://trekmovie.com/2009/04/03/official-star-trek-site-updated-with-dossiers-bridge-panorama-more/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >2009 panoramic tour</a
+                >.
+              </p>
+              <p>
+                See the ceiling fixture in the
+                <a
+                  href="https://movies.trekcore.com/gallery/albums/movie-11/galleries/sets/st09-sets-bridge03.jpg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >side view of the set</a
+                >
+                and the
+                <a
+                  href="https://img.trekmovie.com/images/st09/bridge/08.jpg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >overhead detail</a
+                >.
+              </p>
+              <p>
+                Earth, cloud, city light, Moon and Milky Way maps by
+                <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener noreferrer"
+                  >Solar System Scope</a
+                >,
+                <a
+                  href="https://creativecommons.org/licenses/by/4.0/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >CC BY 4.0</a
+                >. Shaded and animated in
+                <a href="https://threejs.org/" target="_blank" rel="noopener noreferrer">Three.js</a>.
+              </p>
+            </details>
+          </aside>
+          <div id="dock" role="group" aria-label="View controls">
+            <button
+              id="viewpoints"
+              aria-controls="views"
+              aria-expanded="false"
+              aria-label="Viewpoints"
+            ></button>
+            <div class="divider"></div>
+            <button
+              id="replay"
+              aria-label="Replay opening"
+              data-tip="Replay opening · I"
+              aria-keyshortcuts="I"
+            >
+              <svg viewBox="0 0 24 24">
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <path d="M10 9v6l5-3z" fill="currentColor" />
+              </svg>
+            </button>
+            <button id="sound" aria-label="Enable bridge ambience" aria-pressed="false"></button>
+            <button id="controls" aria-label="Controls" aria-expanded="false" aria-controls="help"></button>
+            <button id="fullscreen" aria-label="Enter fullscreen"></button>
+          </div>
+        </div>
+      </div>
+      <div id="loading" role="status">
+        <img id="poster" src="/bridge.webp" alt="" fetchpriority="low" />
+        <div id="boot"><span>Loading bridge</span><i></i></div>
+      </div>
+      <noscript>This walkthrough needs JavaScript and a WebGL 2 browser.</noscript>
+    </main>
+    <dialog id="pauseMenu" aria-labelledby="pauseTitle">
+      <div class="pauseRegistry">NCC–1701 <i></i> DECK 01</div>
+      <h2 id="pauseTitle">Paused</h2>
+      <button id="resumeGame" autofocus>
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path fill="currentColor" d="M6 4.5 19 12 6 19.5Z" />
+        </svg>
+        Resume
+      </button>
+      <button id="mainMenu" aria-describedby="resetHint">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6 4 12l6 6M4 12h16" /></svg>
+        Main menu
+      </button>
+      <p id="resetHint">Returning to the main menu resets this visit.</p>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
