@@ -1,0 +1,38 @@
+{
+  "wide-42.mp4": {
+    "remote": "First-Light-Widescreen-42s.mp4",
+    "sha256": "a340a86eb4b35a39f1394a9791f9a01c19fbad5bb17e34575b1c1e0c330815cf"
+  },
+  "wide-14.mp4": {
+    "remote": "Entry-Widescreen-14s.mp4",
+    "sha256": "0ebce957c8811435680d92a4200d79d7a48f57bcc681ba9375f007a246114b72"
+  },
+  "wide-30.mp4": {
+    "remote": "Warp-Widescreen-30s.mp4",
+    "sha256": "7b0b0833ced831e01aef300cf6440521a032da3a7d073aebaa386c5c3a134407"
+  },
+  "portrait-42.mp4": {
+    "remote": "First-Light-Reels-9x16-42s.mp4",
+    "sha256": "185ff20b97e432b638df2c307eb2395a1343e7c8fccdccc072bd1e1d1ba81f80"
+  },
+  "portrait-14.mp4": {
+    "remote": "Entry-Reels-9x16-14s.mp4",
+    "sha256": "8df675a400bf4dc4a16a3b8108caa7bd1272cc48f9e290ce4f0fee85e3f4983c"
+  },
+  "portrait-30.mp4": {
+    "remote": "Warp-Reels-9x16-30s.mp4",
+    "sha256": "8741d973f1f3f13e04db657294a81974e5af8fdf92dbd9c0e2291d5352774f0e"
+  },
+  "square-42.mp4": {
+    "remote": "First-Light-Square-1x1-42s.mp4",
+    "sha256": "de14239ad856094abe9c7c53837db91b09cb6a6e2c4c0da52ac87b3c12711130"
+  },
+  "square-14.mp4": {
+    "remote": "Entry-Square-1x1-14s.mp4",
+    "sha256": "55f1918c8c5bc9e307d0410e0252b034b3dad436c04fe36f9bb223974622b96f"
+  },
+  "square-30.mp4": {
+    "remote": "Warp-Square-1x1-30s.mp4",
+    "sha256": "b12582c45d0576700626a00cf4ca0d058e213905ccdb768e1c06a54c7e93c513"
+  }
+}
