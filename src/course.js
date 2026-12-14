@@ -14,10 +14,10 @@ export const aligned = 12,
 export const systems = [
   { name: 'Sol', body: 'Earth', id: 'SOL  /  III', color: '#75bdff' },
   { name: 'Asterion', body: 'Ring giant', id: 'AST  /  V', color: '#f6bb84' },
-  { name: 'Neris', body: 'Ice moon', id: 'NER  /  II', color: '#75e5e1' },
+  { name: 'Neris', body: 'Ice moon', id: 'NER  /  II', color: '#75e5e1', nebula: true },
   { name: 'Vesper', body: 'Twin suns', id: 'VES  /  IV', color: '#ef927a' },
   { name: 'Umbra', body: 'Black hole', id: 'UMB  /  I', color: '#e6ae85' },
-  { name: 'Lyra', body: 'Spiral arm', id: 'LYR  /  VII', color: '#b199ff' },
+  { name: 'Lyra', body: 'Spiral arm', id: 'LYR  /  VII', color: '#b199ff', nebula: true },
   { name: 'Caelum', body: 'Pulsar', id: 'CAE  /  IX', color: '#57cffa' },
 ]
 

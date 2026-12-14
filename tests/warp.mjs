@@ -112,7 +112,8 @@ for (const from of systems.keys()) {
     const visits = [0, 1, 2].map((visit) => approachFor(from, to, visit))
     assert.equal(new Set(visits.map((v) => v.pitch)).size, 3)
     assert(visits.every(({ yaw, pitch }) => Math.abs(yaw) < 0.32 && pitch > -0.03 && pitch < 0.11))
-    assert.equal(visits.filter((v) => v.cloud).length, to === 0 ? 0 : 1)
+    const inNebula = ['Neris', 'Lyra'].includes(systems[to].name)
+    assert.equal(visits.filter((v) => v.cloud).length, inNebula ? 1 : 0, systems[to].name)
     const extra = transitDelay(from, to)
     assert.equal(extra, transitDelay(to, from))
     lengths.add(extra)
@@ -344,6 +345,14 @@ try {
       await key('e')
     }
     console.log('cancel during turn and cruise passed')
+    const captureSky = async (name) => {
+      if (touch || !process.env.OUT) return
+      await key('8')
+      await draw()
+      await page.screenshot({ path: process.env.OUT + '/' + name + '.jpg', quality: 96 })
+      await key('2')
+      await key('e')
+    }
     const headings = [178, 180, 76, 191, 80, 179, 71]
     for (const target of [1, 2, 3, 4, 5, 6, 0]) {
       const extra = transitDelay((await state()).system, target)
@@ -455,6 +464,18 @@ try {
       await step(4)
       assert.equal(await destination(), null)
       assert.deepEqual(await page.evaluate(() => tour.warp.view), incoming)
+      await captureSky(systems[target].name)
+    }
+    // On repeat visits Caelum to Umbra previously added a foreground bank.
+    // From Umbra the next Neris pass is still inside the ice cloud.
+    for (const [target, cloud] of [[6, 0], [4, 0], [2, 1]]) {
+      const extra = transitDelay((await state()).system, target)
+      await click(system(target))
+      await click('#engage')
+      await step(duration + extra + 4)
+      assert.equal((await state()).system, target)
+      assert.equal(await page.evaluate(() => tour.warp.view.cloud), cloud)
+      await captureSky(systems[target].name + '-return')
     }
     console.log('All orbits, free movement, command restrictions, pause, resume, mute and return passed')
     await key(']')

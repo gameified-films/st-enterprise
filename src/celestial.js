@@ -35,6 +35,12 @@ export const celestial = /* glsl */ `
     float glow=.069*flux*exp(-dist*.64);
     return tint*(core+glow)*flux;
   }
+  vec3 pointStars(vec2 uv){
+    #ifdef BRIDGE_TRANSIT
+    uv-=starAxis*.085*stretching;
+    #endif
+    return starLayer(uv,92.,.53)*.61 + starLayer(uv,39.7,.23);
+  }
   vec3 starlight(vec2 angle){
     vec2 uv=mat2(.89,-.456,.456,.89)*angle;
     vec2 galactic=uv*vec2(.205,.41)+vec2(.595,.504);
@@ -42,11 +48,7 @@ export const celestial = /* glsl */ `
     galactic.y=.5+.39*sin((galactic.y-.5)*2.564);
     #endif
     vec3 milky=texture2D(milkyWay,galactic).rgb;
-    #ifdef BRIDGE_TRANSIT
-    uv-=starAxis*.085*stretching;
-    #endif
-    vec3 points=starLayer(uv,92.,.53)*.61 + starLayer(uv,39.7,.23);
-    return 1.86*milky+points;
+    return 1.86*milky+pointStars(uv);
   }
   // A shaded lunar globe. Project the mare texture onto a sphere and
   // compute phase and earthshine in the same space as the observer.
