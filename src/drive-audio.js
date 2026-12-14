@@ -296,10 +296,38 @@ export function prepareSound(ctx) {
 
 // A late decode joins the transport at the current sample. Stopping a cue
 // before its promise resolves also cancels future playback of the cue.
-function playClip(ctx, dest, name, at, level, earliest = at) {
+// Extend only the steady middle of the stereo bed. Equal-power overlaps
+// keep both transients and the unaltered metal flex at their exact marks.
+export function extendCruise(ctx, source, extra) {
+  if (!extra) return source
+  const rate = source.sampleRate
+  const length = Math.round(extra * rate)
+  const output = ctx.createBuffer(source.numberOfChannels, source.length + length, rate)
+  const start = Math.round(rate * 3.62)
+  const end = Math.round(rate * 5.02)
+  const blend = Math.round(rate * 0.115)
+  const hop = end - start - blend
+  for (let ch = 0; ch < source.numberOfChannels; ch++) {
+    const src = source.getChannelData(ch), dst = output.getChannelData(ch)
+    dst.set(src.subarray(0, end))
+    for (let written = 0; written < length; written += hop) {
+      const n = Math.min(hop, length - written)
+      const at = end + written - blend
+      for (let i = 0; i < blend; i++) {
+        const phase = i * Math.PI / (2 * blend)
+        dst[at + i] = dst[at + i] * Math.cos(phase) + src[end - blend - n + i] * Math.sin(phase)
+      }
+      dst.set(src.subarray(end - n, end), end + written)
+    }
+    dst.set(src.subarray(end), end + length)
+  }
+  return output
+}
+function playClip(ctx, dest, name, at, level, earliest = at, extra = 0) {
   let source, volume, stopped = false
   bank(ctx)[name].then((buffer) => {
     if (!buffer || stopped) return
+    if (extra) buffer = extendCruise(ctx, buffer, extra)
     const start = Math.max(ctx.currentTime, earliest, at)
     const skip = start - at
     if (skip >= buffer.duration || (name !== 'warp' && skip > 0.08)) return
@@ -331,12 +359,12 @@ function playClip(ctx, dest, name, at, level, earliest = at) {
 
 // The captain confirms immediately. The drive answers as the bank levels out.
 // All three timestamps share the flight clock, even after a device interruption.
-export function scheduleDrive(ctx, dest, at = ctx.currentTime, offset = 0) {
+export function scheduleDrive(ctx, dest, at = ctx.currentTime, offset = 0, extra = 0) {
   const zero = at - offset
   const engageAt = mixStart - 1.004
   const confirm = offset < 0.04 && playClip(ctx, dest, 'confirm', zero, 0.8, at)
   const engage = offset < engageAt && playClip(ctx, dest, 'engage', zero + engageAt, 1)
-  const warp = playClip(ctx, dest, 'warp', zero + mixStart, 1, at)
+  const warp = playClip(ctx, dest, 'warp', zero + mixStart, 1, at, extra)
   return (seconds) => {
     if (confirm) confirm(seconds)
     if (engage) engage(seconds)
@@ -352,7 +380,7 @@ export function abortDrive(ctx, dest, stop, elapsed) {
   return playClip(ctx, dest, 'abort', ctx.currentTime + seconds * 0.72, 0.95)
 }
 
-export function duckAmbience(g, now, offset = 0) {
+export function duckAmbience(g, now, offset = 0, extra = 0) {
   // Keep the room audible during the turn. Leave space for the two impacts,
   // then restore the original level through the end of the drive tail.
   const points = [
@@ -362,12 +390,12 @@ export function duckAmbience(g, now, offset = 0) {
     [mixStart + 1.57, 0.30],
     [mixStart + 2.28, 0.07],
     [mixStart + 2.53, 0.18],
-    [mixStart + 4.83, 0.46],
-    [mixStart + 5.45, 0.059],
-    [mixStart + 6.73, 0.073],
-    [mixStart + 7.49, 0.095],
-    [mixStart + 8.44, 0.34],
-    [duration, 0.92],
+    [mixStart + 4.83 + extra, 0.46],
+    [mixStart + 5.45 + extra, 0.059],
+    [mixStart + 6.73 + extra, 0.073],
+    [mixStart + 7.49 + extra, 0.095],
+    [mixStart + 8.44 + extra, 0.34],
+    [duration + extra, 0.92],
   ]
   g.cancelScheduledValues(now)
   envelope(g, points, now - offset, now)

@@ -3,6 +3,7 @@
 // uGrain is a tileable 256 x 256 texture of independent uniform random RGBA,
 // GL_REPEAT / GL_LINEAR with mipmaps.
 uniform sampler2D uGrain;
+uniform float exitTime;
 mat2 turn(float a){ float c=cos(a),s=sin(a);return mat2(c,s,-s,c); }
 vec4 fog(vec2 p){ return texture(uGrain,(p+.5)*(1./256.)); }
 vec3 slip(vec2 p,float t){
@@ -88,7 +89,7 @@ vec3 stellar(vec2 p,float travel,float stretch,float density,float pixel){
     return energy;
 }
 vec3 driveField(vec2 p, float t, float px, vec3 orbitColor){
-    float hit=2.36,exitAt=6.82;
+    float hit=2.36,exitAt=exitTime;
     float h=t-hit,o=t-exitAt;
 
 

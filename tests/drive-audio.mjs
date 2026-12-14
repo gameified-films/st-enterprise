@@ -52,6 +52,34 @@ try {
   await server.listen()
   const page = await browser.newPage()
   await page.goto(server.resolvedUrls.local[0] + 'THREE-LICENSE.txt')
+  // All routes must preserve both hits exactly, including the complete hull
+  // groan and the audio tail. Check the join at both common device rates.
+  await page.evaluate(async () => {
+    const { prepareSound, extendCruise } = await import('/src/drive-audio.js')
+    const { transitDelay, systems } = await import('/src/course.js')
+    const delays = new Set(systems.flatMap((_, i) => systems.map((_, j) => transitDelay(i, j))))
+    for (const rate of [44100, 48000]) {
+      const ctx = new OfflineAudioContext(2, rate, rate)
+      const original = (await prepareSound(ctx)).find((b) => Math.abs(b.duration - 9.24) < 0.001)
+      for (const extra of delays) {
+        const extended = extendCruise(ctx, original, extra)
+        const added = Math.round(extra * rate)
+        if (extended.length !== original.length + added) throw Error('Wrong transit length')
+        for (let k = 0; k < 2; k++) {
+          const a = original.getChannelData(k)
+          const b = extended.getChannelData(k)
+          for (let i = 0; i < a.length; i++) {
+            if (i < 4.89 * rate && a[i] !== b[i]) throw Error('Ignition shifted')
+            if (i > 5.03 * rate && a[i] !== b[i + added]) throw Error('Exit shifted')
+          }
+          for (let i = Math.floor(rate * 4.88); i < 5.04 * rate + added; i++) {
+            if (!(Math.abs(b[i]) < 1 && Math.abs(b[i] - b[i - 1]) < 0.24)) throw Error('Cruise join')
+          }
+        }
+      }
+    }
+  })
+  console.log('All route audio lengths, splices and both impacts passed')
   // Compare the actual output with each decoded loop before and after live
   // switches, across the wrap point and after reversing an in-flight fade.
   const phase = await page.evaluate(async () => {

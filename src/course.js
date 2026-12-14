@@ -16,14 +16,25 @@ export const systems = [
   { name: 'Asterion', body: 'Ring giant', id: 'AST  /  V', color: '#f6bb84' },
   { name: 'Neris', body: 'Ice moon', id: 'NER  /  II', color: '#75e5e1' },
   { name: 'Vesper', body: 'Twin suns', id: 'VES  /  IV', color: '#ef927a' },
+  { name: 'Umbra', body: 'Black hole', id: 'UMB  /  I', color: '#e6ae85' },
+  { name: 'Lyra', body: 'Spiral arm', id: 'LYR  /  VII', color: '#b199ff' },
+  { name: 'Caelum', body: 'Pulsar', id: 'CAE  /  IX', color: '#57cffa' },
 ]
+
+// Relative chart coordinates. Preserve the same travel time in either
+// direction and keep the turn, the ignition and the final approach intact.
+const chart = [[0, 0], [1, 0], [-1, 2], [2, -2], [-4, -4], [5, 2], [-3, 4]]
+export function transitDelay(from, to) {
+  const [x, y] = chart[from], [a, b] = chart[to]
+  return Math.max(0, Math.round((Math.hypot(a - x, b - y) - 1) * 4) / 4)
+}
 export function ease(a, b, t) {
   const x = Math.min(1, Math.max(0, (t - a) / (b - a)))
   return x * x * (3 - 2 * x)
 }
 // Departure courses relative to the local orbital tangent. Even the
 // shallowest turn clears the largest planet across the entire pane.
-const courses = [107, 96, -104, 115]
+const courses = [107, 96, -104, 115, -111, 99, -108]
 function sweep(x) {
   if (x <= 0) return 0
   if (x >= 1) return 1
@@ -88,7 +99,10 @@ function recoil(t) {
   if (t <= 0 || t >= 1.36) return 0
   return 1.65 * Math.sin(10.8 * t) * Math.exp(-3.75 * t) * (1 - ease(0.85, 1.36, t))
 }
-export function flightFrame(current, target, t, reduced, abort = null) {
+export function flightFrame(current, target, t, reduced, abort = null, extra = transitDelay(current, target)) {
+  const exitHit = mixStart + 6.82 + extra
+  const drop = exitHit - 0.72
+  const reveal = exitHit + 0.1
   const stopping = abort !== null
   const elapsed = stopping ? Math.min(t, abort) : t
   const sinceAbort = stopping ? Math.max(0, t - abort) : 0
@@ -160,6 +174,7 @@ export function flightFrame(current, target, t, reduced, abort = null) {
     heading,
     visibility,
     driveTime: motion - mixStart,
+    extra,
     bank: reduced ? 0 : bank,
     lateral: reduced ? 0 : lateral,
     stretch: reduced ? 0 : stretch,

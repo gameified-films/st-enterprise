@@ -17,6 +17,10 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000) and choose **Enter bridge**. Press **E** to open the doors and **WASD** to move. To try warp, use **2** to approach the captain’s chair, **E** to sit, **[** or **]** to choose a course and **J** to engage. Stand up with **E** at any time. Only the captain’s chair can issue or cancel a course.
 
+### Destinations
+
+Travel between Earth, Asterion’s rings, the ice moon Neris, the twin suns of Vesper, Umbra’s black hole, Lyra’s spiral galaxy and Caelum’s pulsar. Longer routes extend the cruise between the two warp effects. Reduced motion suppresses the camera roll and recoil.
+
 ### Game audio and recordings
 
 The repository includes all ten original WAVs, the sound synthesis scripts and the 13.1-second music cue that plays when the lift opens. Both direct clones and forks get these with Git.

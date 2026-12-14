@@ -85,7 +85,85 @@ export const voyage = /* glsl */ `
     }
     return bg;
   }
+  // The far side of the accretion disk is lensed above and below the
+  // shadow. Both arcs use the same turbulent bands as the nearer disk.
+  vec3 umbra(vec2 a){
+    vec2 p=turn(.17)*(a-vec2(.048,.018));
+    float r=max(.0001,length(p));
+    float theta=atan(p.y,p.x);
+    vec2 bent=p*(1.-.0062/max(.0043,r*r));
+    vec3 bg=starlight(bent+vec2(-.61,-.32))*.76+
+            nebula(bent+vec2(.2,-.51),vec3(.32,.18,.51),t);
+    float side=p.x/r;
+    float bend=.108*exp(-pow(abs(p.x)*8.2,3.1));
+    float arc=abs(p.y-(p.y>0.?bend:-.79*bend));
+    float depth=length(vec2(p.x,(p.y+.033)*4.8));
+    float front=(1.-smoothstep(.12,.43,depth))*smoothstep(.00,.046,-p.y+.012);
+    float arcMask=exp(-arc*63.)*(1.-smoothstep(.053,.252,abs(p.x)));
+    float orbital=theta/6.283185+t*.027;
+    float ring=r+arc*.31;
+    vec2 dust=fog(vec2(orbital*36.,ring*560.)).rg;
+    float lanes=.78+.13*sin(366.*depth+dust.x*3.)+.09*sin(513.*depth);
+    float disk=front*exp(-abs(p.y+.036)*23.)*lanes;
+    float streak=arcMask*(.74+.48*dust.x)*(.91+.09*sin(922.*arc+2.*dust.y));
+    float heat=disk+streak*(.96-.4*side)+.78*exp(-abs(r-.078)*286.);
+    float shadow=smoothstep(.067,.071,r);
+    bg*=shadow;
+    vec3 plasma=mix(vec3(1.,.31,.075),vec3(1.,.84,.56),smoothstep(.12,1.14,heat));
+    bg+=plasma*heat*shadow*(.86-.3*side);
+    bg+=vec3(1.,.72,.37)*(.64*exp(-abs(r-.07)*970.)+.11*exp(-abs(r-.081)*19.));
+    return bg;
+  }
+  // A foreshortened, logarithmic two-arm spiral seen over the nightside
+  // of a near moon. Dark lanes cross the arms at a different pitch.
+  vec3 lyra(vec2 a){
+    vec2 p=turn(-.34)*(a+vec2(.113,-.019));
+    p.y*=2.63;
+    float r=max(.001,length(p));
+    vec2 n=p/r;
+    vec2 flow=turn(2.85*log(r+.045)-t*.003)*n;
+    vec4 knots=fog(flow*8.7+p*84.);
+    vec4 dust=fog(2.3*flow+knots.xy*.57+p*46.);
+    vec4 grain=fog(p*284.+1.6*dust.xy);
+    float arm=exp(-abs(flow.y+.23*(dust.x-.5))*4.1);
+    float lane=exp(-abs(flow.y+.18*sign(flow.x)+.27*(dust.z-.5))*8.);
+    float veil=(.24+.94*arm)*exp(-2.6*r)*(.46+.45*dust.w+.47*knots.x+.45*grain.w);
+    vec3 bg=starlight(a+vec2(.22,-.63))*.87+nebula(a+vec2(-.46,.05),vec3(.32,.24,.58),t)*.83;
+    vec3 violet=mix(vec3(.42,.39,1.),vec3(.98,.32,.68),dust.y*knots.z);
+    bg+=violet*veil*(1.-.81*lane)*(.57+.83*grain.x);
+    bg+=vec3(.42,.67,1.)*veil*pow(grain.z,9.)*2.4;
+    bg+=vec3(1.,.71,.53)*exp(-r*17.)*1.37+vec3(1.,.9,.84)*exp(-r*50.)*.93;
+    vec2 x=(a-vec2(.235,-.122))/.16;
+    bg=luna(x,normalize(vec3(-.85,.59,-.38)),bg);
+    bg+=vec3(.43,.46,1.)*exp(-abs(length(x)-1.)*58.)*.29*smoothstep(0.,1.,x.y-x.x);
+    return luna((a-vec2(.346,.061)-vec2(.004*sin(t*.048),0.))/.023,normalize(vec3(-.87,.4,.06)),bg);
+  }
+  // A slowly precessing jet and a shell of luminous ejecta.
+  vec3 caelum(vec2 a){
+    vec2 q=a-vec2(.122,.035);
+    vec2 p=turn(.52+.058*sin(t*.27))*q;
+    float r=max(.001,length(p));
+    vec2 dir=p/r;
+    vec4 filament=fog(dir*7.+p*29.+.07*t);
+    vec4 silk=fog(dir*18.2+p*156.+filament.xy);
+    float rim=length(p*vec2(.83,1.23))+.04*(filament.x-.5)+.014*silk.z;
+    float shell=exp(-abs(rim-.258)*29.)*(.3+.7*silk.r);
+    float pulse=.64+.23*sin(t*1.43-r*12.)+.13*sin(t*.39);
+    float jet=abs(p.x+.026*p.y*sin(p.y*16.-.86*t));
+    float beam=exp(-jet/(.002+.083*abs(p.y)))*exp(-abs(p.y)*4.5);
+    vec3 bg=starlight(a+vec2(.48,.49))+nebula(a+vec2(.56,.08),vec3(.17,.33,.81),t);
+    bg+=vec3(.18,.87,.81)*(shell*.57+beam*(.42+.83*pulse));
+    bg+=vec3(.45,.56,1.)*(beam*.33+shell*.36+exp(-r*15.)*.49);
+    bg+=starSun(q,vec3(.47,.76,1.),.011)*(.91+.19*pulse);
+    vec2 x=(a+vec2(.235,.104))/.132;
+    bg=luna(x,normalize(vec3(.73,.22,-.3)),bg);
+    bg+=vec3(.08,.7,1.)*exp(-abs(length(x)-1.)*54.)*(.44+.16*pulse)*smoothstep(-.4,.82,x.x);
+    return bg;
+  }
   vec3 newSystem(vec2 a) {
+    if(destination>5.5)return caelum(a);
+    if(destination>4.5)return lyra(a);
+    if(destination>3.5)return umbra(a);
     vec2 axis=destination<1.5?vec2(-.34,.31):destination<2.5?vec2(.78,-.67):vec2(-.72,.65);
     vec3 tone=destination<1.5?vec3(.576,.372,.44):destination<2.5?vec3(.19,.68,.71):vec3(.85,.29,.18);
     vec3 bg=starlight(a+axis)*.93+nebula(a+axis,tone,t);

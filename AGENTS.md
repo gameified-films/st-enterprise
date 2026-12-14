@@ -2,7 +2,7 @@
 
 [Repository](https://github.com/gameified-films/st-enterprise) · [Play in the browser](https://star-trek-enterprise.mensajay.chatgpt.site)
 
-This unofficial Three.js walkthrough recreates the 2009 Enterprise bridge. Players can watch the 42-second opening, *First Light*, or enter the turbolift and explore the stations. The captain’s chair can plot a course between four systems. The other station displays are decorative.
+This unofficial Three.js walkthrough recreates the 2009 Enterprise bridge. Players can watch the 42-second opening, *First Light*, or enter the turbolift and explore the stations. The captain’s chair can plot a course between seven systems. The other station displays are decorative.
 
 ## Start from the live site
 
@@ -45,6 +45,8 @@ npm run dev
 | Recording gallery and player | `site/films/index.html`, `site/playback.js`, `scripts/site.py` |
 | Walkthrough checks and frame measurements | `tests/tour.mjs`, `tests/frame-cost.mjs` |
 
+Route distance in `src/course.js` changes cruise time. Keep the windshield, the sound buffer and the time when cancellation ends on the same clock. When adding a system, also check the HUD tag atlas, the star heading, the scene in `src/voyage.js` and its reflected color in `src/space.js`. The HUD uses shader uniforms for motion to avoid changing the texture each frame.
+
 The Drydock finish uses `public/space/drydock.webp`. For paint changes, edit `scripts/bow.cjs` and check view **8**. The window’s saucer height and curvature are defined separately in `src/space.js`.
 
 ## Tests
@@ -52,7 +54,7 @@ The Drydock finish uses `public/space/drydock.webp`. For paint changes, edit `sc
 - **Build** — `npm run build` creates `dist/`. Use `npm run preview` to inspect the result.
 - **Walkthrough** — Press **E** at the lift doors. Walk with **WASD**, look with the mouse and toggle pointer lock with **P**. Check a chair with **E**, pause and resume with **Esc**, then inspect the window with **8**. Check touch controls when changing movement or menus.
 - **Browser suite** — With the opening downloaded, use `npm run offline` to build the standalone walkthrough, then `npm test` to check navigation, seating, menus, audio and playback. The tests use Chromium. Set `CHROMIUM_PATH` if the executable is outside `/usr/bin/chromium`.
-- **Flight and sound** — Run `node tests/warp.mjs` for course timing, free movement, reduced motion and cancellation. Run `node tests/drive-audio.mjs` for cue hashes, loop continuity, synchronization and audio levels.
+- **Flight and sound** — Run `node tests/inertia.mjs` for motion limits and `node tests/warp.mjs` for all 42 routes, course timing, free movement, reduced motion and cancellation. Run `node tests/drive-audio.mjs` for cue hashes, loop continuity, synchronization and audio levels.
 - **Rendering** — `node tests/frame-cost.mjs` samples six views in software WebGL. Compare runs on the same machine.
 
 ## Optional media

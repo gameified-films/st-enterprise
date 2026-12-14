@@ -176,7 +176,7 @@ function start() {
       elongate(0.435 * stretch)
     }
     nav.observe(camera, stretch, fore, focus)
-    room.effects.hud.material.setSystem(warp.frame.system, warp.frame.bearing)
+    room.effects.hud.material.setSystem(warp.frame)
     room.room.visible = !warm || nav.aperture > 0 || camera.position.z <= threshold
     if (room.room.visible) cull(base)
     warm = true

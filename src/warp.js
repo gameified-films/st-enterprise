@@ -1,6 +1,6 @@
 import './warp.css'
 import { arrivalRoll, settleSeconds } from './inertia.js'
-import { systems, duration, drop, exitHit, recovery, bearing, flightFrame } from './course.js'
+import { systems, duration, drop, exitHit, transitDelay, recovery, bearing, flightFrame } from './course.js'
 import { fadeEntryCue, playAction, flightTime, engageSound, releaseSound, endFlightSound } from './sound.js'
 
 export function createWarp(ui, reduced, manual) {
@@ -24,7 +24,7 @@ export function createWarp(ui, reduced, manual) {
   // A short bank can outlast the flight controls. Keep it on the paused
   // flight clock so standing up or plotting another course cannot reset it.
   const roll = { angle: 0, seconds: Infinity }
-  let nextRoll = 0
+  let extra = 0, nextRoll = 0
   let frame = { system: 0 },
     baseBearing = 84
   const options = systems.map((system, i) => {
@@ -51,7 +51,7 @@ export function createWarp(ui, reduced, manual) {
   const playing = () => !el('experience').inert && !document.hidden
   const isOpen = () => aboard && playing()
   function updateCancel() {
-    abort.disabled = !aboard || !running || cancelled !== null || elapsed >= drop
+    abort.disabled = !aboard || !running || cancelled !== null || elapsed >= drop + extra
     abort.hidden = abort.disabled
   }
   function update() {
@@ -111,7 +111,8 @@ export function createWarp(ui, reduced, manual) {
     elapsed = 0
     cancelled = null
     previousPhase = ''
-    engageSound()
+    extra = transitDelay(current, target)
+    engageSound(extra)
     el('routeFrom').textContent = systems[current].name
     el('routeTo').textContent = systems[target].name
     view.focus({ preventScroll: true })
@@ -127,7 +128,7 @@ export function createWarp(ui, reduced, manual) {
       return
     }
     if (running && !manual) syncTime()
-    if (!running || cancelled !== null || elapsed >= drop) return
+    if (!running || cancelled !== null || elapsed >= drop + extra) return
     cancelled = elapsed
     releaseSound()
     sample()
@@ -151,9 +152,10 @@ export function createWarp(ui, reduced, manual) {
   }
   function sample() {
     if (!running) return
-    if (elapsed >= (cancelled === null ? duration : cancelled + recovery(cancelled))) return finish()
-    frame = flightFrame(current, target, elapsed, reduced, cancelled)
+    if (elapsed >= (cancelled === null ? duration + extra : cancelled + recovery(cancelled))) return finish()
+    frame = flightFrame(current, target, elapsed, reduced, cancelled, extra)
     frame.bearing = bearing(baseBearing, target, frame.heading, frame.arrival)
+    frame.compass = frame.arrival ? frame.bearing : baseBearing + (frame.heading * 180) / Math.PI
     const readout = 'HDG ' + String(frame.bearing).padStart(3, '0') + '°'
     if (el('heading').textContent !== readout) el('heading').textContent = readout
     if (frame.phase !== previousPhase) {
@@ -163,8 +165,8 @@ export function createWarp(ui, reduced, manual) {
     }
     const p =
       cancelled === null
-        ? elapsed / duration
-        : (cancelled / duration) * (1 - (elapsed - cancelled) / recovery(cancelled))
+        ? elapsed / (duration + extra)
+        : (cancelled / (duration + extra)) * (1 - (elapsed - cancelled) / recovery(cancelled))
     el('progress').style.transform = 'scaleX(' + Math.max(0, p) + ')'
   }
   function advance(dt) {
@@ -173,8 +175,8 @@ export function createWarp(ui, reduced, manual) {
     if (roll.seconds < settleSeconds + 0.5) roll.seconds += dt
     if (!running) return
     elapsed += dt
-    if (cancelled === null && !reduced && elapsed >= drop) {
-      roll.seconds = elapsed - exitHit
+    if (cancelled === null && !reduced && elapsed >= drop + extra) {
+      roll.seconds = elapsed - exitHit - extra
       roll.angle = nextRoll
     }
     sample()

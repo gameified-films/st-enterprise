@@ -225,19 +225,19 @@ export function fadeEntryCue() {
     fade()
   }
 }
-export function engageSound() {
+export function engageSound(extra = 0) {
   stopArrival()
   stopAction?.(0.018)
   stopAction = null
-  flight = { wallOrigin: performance.now() / 1000, audioOrigin: null, hold: null, cancelled: false }
+  flight = { extra, wallOrigin: performance.now() / 1000, audioOrigin: null, hold: null, cancelled: false }
   if (ctx && requested && ctx.state === 'running') startDrive(true)
 }
 function startDrive(initial = false) {
   const offset = initial ? 0 : flightTime()
   const now = ctx.currentTime
   flight.audioOrigin = now - offset
-  duckAmbience(background.gain, now, offset)
-  stopDrive = scheduleDrive(ctx, master, now, offset)
+  duckAmbience(background.gain, now, offset, flight.extra)
+  stopDrive = scheduleDrive(ctx, master, now, offset, flight.extra)
 }
 export function releaseSound() {
   flight.cancelled = true

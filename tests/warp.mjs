@@ -3,6 +3,8 @@ import { createServer } from 'vite'
 import assert from 'node:assert/strict'
 import {
   flightFrame,
+  transitDelay,
+  systems,
   aligned as turnTime,
   mixStart,
   pullStart,
@@ -15,8 +17,11 @@ import {
   reveal,
 } from '../src/course.js'
 
-for (const target of [0, 1, 2, 3]) {
-  const current = (target + 3) % 4
+for (const target of systems.keys()) {
+  const current = (target + systems.length - 1) % systems.length
+  const extra = transitDelay(current, target)
+  const exitHit = mixStart + 6.82 + extra
+  const duration = exitHit + 3.83
   const aligned = flightFrame(current, target, impulse - 0.1, false)
   assert(Math.abs(aligned.heading) > Math.PI / 2 && aligned.field === 0)
   const at = (t, stop = null) => flightFrame(current, target, t, false, stop)
@@ -67,7 +72,7 @@ for (const target of [0, 1, 2, 3]) {
   assert(impact.load > 0.9)
   const front = flightFrame(current, target, impulse, false)
   assert(front.light > 0.99 && Math.abs(front.driveTime - 2.36) < 1e-6)
-  assert(Math.abs(flightFrame(current, target, exitHit, false).driveTime - 6.82) < 1e-6)
+  assert(Math.abs(flightFrame(current, target, exitHit, false).driveTime - 6.82 - extra) < 1e-6)
   assert(Math.abs(duration - exitHit - 3.83) < 1e-6)
   assert.equal(flightFrame(current, target, mixStart, false).driveTime, 0)
   const quiet = flightFrame(current, target, impulse + 0.118, true)
@@ -99,10 +104,22 @@ for (const stop of [
     offset = frame.motion
   }
 }
-assert.equal(flightFrame(0, 2, drop - 0.01, false).system, 0)
-assert.equal(flightFrame(0, 2, drop, false).system, 2)
-assert.equal(flightFrame(0, 2, drop, false).field, 1)
-assert.equal(flightFrame(0, 2, reveal, false).field, 0)
+const lengths = new Set()
+for (const from of systems.keys()) {
+  for (const to of systems.keys()) {
+    if (from === to) continue
+    const extra = transitDelay(from, to)
+    assert.equal(extra, transitDelay(to, from))
+    lengths.add(extra)
+    const at = (time) => flightFrame(from, to, time + extra, false)
+    assert.equal(at(drop - 0.01).system, from)
+    assert.equal(at(drop + 1e-6).system, to)
+    assert.equal(at(drop + 1e-6).field, 1)
+    assert.equal(at(reveal + 1e-6).field, 0)
+    assert.equal(at(duration).approach.speed, 0)
+  }
+}
+assert(lengths.size > 6)
 
 const server = await createServer({
   server: { host: '127.0.0.1', port: 5234, hmr: false },
@@ -188,9 +205,8 @@ try {
         await page.setViewportSize({ width, height })
         assert(
           await page.evaluate(() =>
-            ['#seat', '#engage', '#pauseGame', '#sound', '.system:not([hidden])'].every((sel) => {
-              const e = document.querySelector(sel),
-                r = e.getBoundingClientRect()
+            [...document.querySelectorAll('#seat, #engage, #pauseGame, #sound, .system:not([hidden])')].every((e) => {
+              const r = e.getBoundingClientRect()
               return (
                 r.x >= 0 &&
                 r.y >= 0 &&
@@ -295,7 +311,9 @@ try {
       await key('e')
     }
     console.log('cancel during turn and cruise passed')
-    for (const target of [1, 2, 3, 0]) {
+    const headings = [178, 180, 76, 191, 80, 179, 71]
+    for (const target of [1, 2, 3, 4, 5, 6, 0]) {
+      const extra = transitDelay((await state()).system, target)
       if (target === 1 && !touch) {
         await key(']')
         await key('j')
@@ -312,7 +330,7 @@ try {
       }
       await step(0.27)
       assert.equal((await state()).phase, 'Accelerating')
-      assert.equal((await state()).bearing, [298, 180, 76, 191][target])
+      assert.equal((await state()).bearing, headings[target])
       if (target === 1) {
         await draw()
         await draw(true)
@@ -372,7 +390,7 @@ try {
       assert.equal(await page.evaluate(() => tour.nav.seated?.type), 'crew')
       for (const k of ['x', '[', 'j']) await key(k)
       assert(!(await state()).captain && (await state()).phase === 'At warp')
-      await step(drop - cruise)
+      await step(drop + extra - cruise)
       await key('2')
       await key('e')
       assert((await state()).captain)
@@ -390,7 +408,7 @@ try {
         captain: false,
         run: false,
         system: target,
-        bearing: [298, 180, 76, 191][target],
+        bearing: headings[target],
       })
       await key('2')
       await key('e')

@@ -8,6 +8,7 @@ import { celestial } from './celestial.js'
 const time = { value: 0 }
 export const spill = { value: new THREE.Vector3() }
 const driveTime = { value: -1 }
+const exitTime = { value: 6.82 }
 const heading = { value: 0 }
 const attitude = { value: new THREE.Vector3() }
 const approach = { value: new THREE.Vector2() }
@@ -154,7 +155,8 @@ const fragmentShader = /* glsl */ `
     float windows = stripe(fract(sect*2. + .5)-.5,.28) * stripe(radial-48.,.48);
     plating += bay*windows*vec3(.5,.73,.95);
     // Bright silver reflection on the curved paint, and deck running lights.
-    float glintX = destination<.5 ? -.086 : destination<1.5 ? -.29 : destination<2.5 ? .156 : -.172;
+    float glintX = destination<.5 ? -.086 : destination<1.5 ? -.29 : destination<2.5 ? .156 :
+                  destination<3.5 ? -.172 : destination<4.5 ? .048 : destination<5.5 ? -.113 : .122;
     glintX=(glintX-heading*.86)*(1.-flight.x);
     float spec = exp(-16.*abs(ray.x-glintX+a*.24+.022*(noise-.5)));
     spec *= (.08+.89*smoothstep(10.,60.,radial))*(.6+.4*noise);
@@ -276,7 +278,7 @@ const fragmentShader = /* glsl */ `
     }
     // The sky and hull use display values upstream of the shared EOTF.
     // Map linear field radiance once, before the hull and glazing occlude it.
-    float weight=flight.y*smoothstep(.35,1.17,driveTime)*(1.-smoothstep(6.9,7.25,driveTime));
+    float weight=flight.y*smoothstep(.35,1.17,driveTime)*(1.-smoothstep(.08,.43,driveTime-exitTime));
     if(weight>0. && ray.y>-.27){
       vec3 radiance;
       if(calm>.5){
@@ -343,6 +345,7 @@ export function makeSpace(width, height) {
       attitude,
       approach,
       driveTime,
+      exitTime,
       paneSize: { value: new THREE.Vector2(width, height) },
       uGrain: { value: makeGrain() },
       destination,
@@ -374,6 +377,9 @@ const tint = [
   [0.14, 0.065, 0.019],
   [0, 0.108, 0.121],
   [0.19, 0.046, 0.01],
+  [0.18, 0.085, 0.034],
+  [0.091, 0.052, 0.17],
+  [0.018, 0.117, 0.173],
 ]
 export function updateSpace(timeSeconds, flaresEnabled = true, state = { system: 0 }, sky = null) {
   const { system, field = 0, visibility = 0, light = 0, charge = 0, reduced = false } = state
@@ -382,6 +388,7 @@ export function updateSpace(timeSeconds, flaresEnabled = true, state = { system:
   else attitude.value.setScalar(0)
   approach.value.set(state.approach?.speed || 0, state.approach?.distance || 0)
   driveTime.value = state.driveTime ?? -1
+  exitTime.value = 6.82 + (state.extra || 0)
   destination.value = system
   calm.value = Number(reduced)
   flight.value.set(field, visibility, light, charge)
