@@ -47,7 +47,7 @@ page.on('console', (e) => {
 })
 try {
   const base = server.resolvedUrls.local[0]
-  await page.goto(base + (ext ? 'cinematic/stage.html' : '?test&cinematic'), {
+  await page.goto(base + (ext ? 'cinematic/stage.html' : '?test'), {
     waitUntil: 'domcontentloaded',
     timeout: 90000,
   })
@@ -55,6 +55,7 @@ try {
   await page.evaluate(
     async ({ which, width, height }) => {
       if (window.tour) window.tour.renderer.setSize(width, height, false)
+      if (window.tour) window.tour.nav.choose(0)
       if (which === 'reverse') {
         const { reverse } = await import('/cinematic/return.js')
         window.shoot = reverse(window.tour)

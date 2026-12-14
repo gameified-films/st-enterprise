@@ -43,6 +43,7 @@ npm run dev
 | Game audio and synthesis | `src/drive-audio.js`, `public/sound/`, `public/arrival.m4a`, `scripts/drive/` |
 | Forward view, lighting and audio | `src/space.js`, `src/lens.js`, `src/sound.js`, `public/space/` |
 | Ship model and recording cameras | `cinematic/enterprise.js`, `cinematic/exterior.js`, `cinematic/interior.js`, `cinematic/return.js` |
+| Gameplay recordings | `cinematic/gameplay.mjs`, `cinematic/gameplay.sh`, `scripts/recordings.json` |
 | Recording gallery and player | `site/films/index.html`, `site/playback.js`, `scripts/site.py` |
 | Walkthrough checks and frame measurements | `tests/tour.mjs`, `tests/frame-cost.mjs` |
 
@@ -58,13 +59,15 @@ The Drydock finish uses `public/space/drydock.webp`. For paint changes, edit `sc
 - **Flight and sound** — Run `node tests/inertia.mjs` for motion limits and `node tests/warp.mjs` for all 42 routes, course timing, free movement, reduced motion and cancellation. Run `node tests/drive-audio.mjs` for cue hashes, loop continuity, synchronization and audio levels.
 - **Rendering** — `node tests/frame-cost.mjs` samples six views in software WebGL. Compare runs on the same machine.
 
-## Optional media
+## Game recordings
 
-The videos are game recordings. Only exported video is optional for gameplay. Git includes all runtime sound effects and the edited 13.1-second music cue. Leave the full track and private sources out of commits. Check the rights to any media you intend to redistribute.
+The game works without the exported videos. Git includes all runtime sound effects and the edited 13.1-second music cue. Leave the full track and private sources out of commits. Check the rights to any media you intend to redistribute.
 
 `npm run dev` and `npm run build` fetch the 42-second H.264/AAC opening from the live game into `public/opening.mp4` if it is missing. The helper verifies downloads, keeps user-supplied overrides and updates its own cached copies when the manifest changes. Use `BRIDGE_MEDIA=off` to skip the network request. The bridge works offline without a video.
 
-The gallery edition also needs the six game recordings under `public/watch/`. Use `wide`, `square` and `portrait` with `-28.mp4` and `-42.mp4`. Run `npm run build` and then `python3 scripts/site.py` to create a fresh `build/`. Serve it at the web root and check `/films/`, `/AGENTS.md` and `/llms.txt`.
+Run `npm run media` to fetch all nine [game recordings](https://star-trek-enterprise.mensajay.chatgpt.site/films/) into `public/watch/`. The names start with `wide`, `square` or `portrait`. First Light ends in `-42.mp4`, bridge entry in `-14.mp4` and the flight to Vesper in `-30.mp4`. The paths and SHA-256 checksums live in `scripts/recordings.json`. Leave exported MP4s out of commits.
+
+Run `npm run build` and then `python3 scripts/site.py` to create a fresh `build/`. Serve it at the web root and check `/films/`, `/AGENTS.md` and `/llms.txt`. Use `node tests/gallery.mjs` to check the recordings and the download links.
 
 See [Rendering First Light](https://github.com/gameified-films/st-enterprise/blob/main/docs/rendering.md) for camera captures, video assembly, music timing and artwork generation.
 

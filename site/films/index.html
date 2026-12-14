@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050a13">
 <title>First Light · Films and downloads</title>
-<meta name="description" content="Watch and download the 42-second and 28-second editions of First Light, a fan-made cinematic aboard the USS Enterprise.">
+<meta name="description" content="Watch or download three game recordings in widescreen, square or portrait. See the opening, step onto the bridge or warp to Vesper.">
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:dark;background:#040914;color:#f2f8ff;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -54,11 +54,11 @@ h2{font-size:1.14rem;font-weight:550;margin:0;letter-spacing:.01em}
 .variant button svg{height:15px;width:15px;fill:currentColor;stroke:none}
 footer{margin-top:22px;color:#91a6bf;font-size:.88rem;align-items:flex-start}
 footer a{white-space:nowrap;border-bottom:1px solid #86aece77}
-@media (max-width:870px){
+@media (max-width:1170px), (min-width:2300px){
  .row{gap:9px}.variant a{padding:0 13px}.variant button{min-width:117px}.variant a span{display:none}
  .track{gap:8px}.brand{letter-spacing:.13em;font-size:.76rem}.brand i{width:30px}
 }
-@media (max-width:625px){
+@media (max-width:825px){
  main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
  header{margin-bottom:25px}.bridge{font-size:.875rem;padding:0 15px}.bridge svg{display:none}.brand{gap:9px;letter-spacing:.09em}
  section{align-items:flex-start;flex-direction:column;gap:8px;margin-bottom:16px}
@@ -66,9 +66,13 @@ footer a{white-space:nowrap;border-bottom:1px solid #86aece77}
  .track span{display:flex;align-items:center;justify-content:space-between;width:100%}
  .symbol{width:28px;margin-right:3px}#portrait .symbol i{height:23px;width:13px}
  .labels{margin-top:24px}.labels span{font-size:.8rem}h2{font-size:1rem}
- .variant{flex:1 1 42%}.variant button{min-width:0;flex:1;padding:0 2px;font-size:.875rem;gap:4px}
+ .variant{flex:1 1 30%}.variant button{min-width:0;flex:1;padding:0 2px;font-size:.875rem;gap:4px}
  .variant a{padding:0;width:46px}.variant button svg{height:14px;width:14px}
  footer{flex-direction:column;gap:12px}.player{border-radius:9px}.player.portrait{height:min(60svh,159vw)}
+}
+@media (max-width:537px){
+ .variant{flex-basis:100%}.variant button{justify-content:flex-start;gap:10px;padding-left:16px}
+ .variant a{width:auto;padding:0 15px}.variant a span{display:inline}
 }
 @media (max-width:350px){.brand i,.brand b,.variant button svg{display:none}.track em{font-size:.76rem}.bridge{padding:0 12px}.labels span{font-size:.75rem}}
 </style>
@@ -76,35 +80,40 @@ footer a{white-space:nowrap;border-bottom:1px solid #86aece77}
 <body>
 <main>
 <header><div class="brand"><b>U.S.S.</b><i></i>NCC–1701</div><a class="bridge" href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20 11 4Q12 2 13 4l8 16-9-5z"/></svg>Enter bridge</a></header>
-<section><h1>First Light</h1><p id="now">Widescreen · Extended · 0:42</p></section>
-<div class="player" id="screen"><video id="film" playsinline controls preload="metadata" poster="wide.jpg" aria-label="First Light, widescreen extended"></video></div>
+<section><h1>First Light</h1><p id="now">Widescreen · Opening · 0:42</p></section>
+<div class="player" id="screen"><video id="film" playsinline controls preload="metadata" poster="wide.jpg" aria-label="First Light, widescreen opening"></video></div>
 <p id="problem" role="status" hidden>Playback failed. Try downloading the MP4 below.</p>
 <div class="labels"><h2>Watch or download</h2><span>MP4 · Stereo</span></div>
 <div id="choices"></div>
-<footer><p>Unofficial Star Trek fan film. Music by Michael Giacchino, “Enterprising Young Men”.</p><a href="/space/CREDITS.txt">Image credits</a></footer>
+<footer><p>Unofficial Star Trek game recordings. Music by Michael Giacchino, “Enterprising Young Men”.</p><a href="/space/CREDITS.txt">Image credits</a></footer>
 </main>
 <script src="/assets/playback.js"></script>
 <script>
 const film=document.querySelector('#film'),screenBox=document.querySelector('#screen'),now=document.querySelector('#now')
 const params=new URLSearchParams(location.search)
 const formats=[
- ['wide','Widescreen','Widescreen','1920 × 864 · 24 fps'],
+ ['wide','Widescreen','Widescreen','1920 × 864 · 24 / 30 fps'],
  ['portrait','Reels-9x16','Reels 9:16','1080 × 1920 · 30 fps'],
  ['square','Square-1x1','Square 1:1','1080 × 1080 · 30 fps']
 ]
 const play='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 3 12 7-12 7Z"/></svg>'
 const save='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M4 15v5h16v-5"/></svg>'
+const recordings=[
+ [42,'First-Light','Opening'],
+ [14,'Entry','Entry'],
+ [30,'Warp','Warp']
+]
+const initial=recordings.find(([n])=>String(n)===params.get('cut'))||recordings[0]
 let current
 for(const [id,slug,shape,detail] of formats){
  const row=document.createElement('div')
  row.className='row'
  row.id=id
  row.innerHTML='<div class="track"><div class="symbol" aria-hidden="true"><i></i></div><span>'+shape+'<em>'+detail+'</em></span></div>'
- for(const sec of [42,28]){
-  const file='First-Light-'+slug+'-'+sec+'s.mp4'
+ for(const [sec,title,cut] of recordings){
+  const file=title+'-'+slug+'-'+sec+'s.mp4'
   const group=document.createElement('div')
   group.className='variant'
-  const cut=sec===42?'Extended':'Original'
   const name=shape+' · '+cut+' · 0:'+sec
   const label=shape+' '+cut+', '+sec+' seconds'
   group.innerHTML='<button aria-label="Play '+label+'" aria-pressed="false">'+play+cut+' '+sec+'s</button><a href="'+file+'" download="'+file+'" aria-label="Download '+label+'" title="Download '+label+'">'+save+'<span>Download</span></a>'
@@ -115,7 +124,7 @@ for(const [id,slug,shape,detail] of formats){
     if(current){current.classList.remove('active');current.querySelector('button').setAttribute('aria-pressed','false')}
     current=group; group.classList.add('active');button.setAttribute('aria-pressed','true')
     screenBox.className='player '+id
-    film.poster=id+'.jpg'
+    film.poster=sec===42?id+'.jpg':''
     film.setAttribute('aria-label','First Light, '+label)
     document.querySelector('#problem').hidden=true
     ready=false
@@ -145,7 +154,7 @@ for(const [id,slug,shape,detail] of formats){
   }
   button.onclick=()=>select(true)
   film.addEventListener('playing',()=>{if(current===group) now.textContent=name})
-  if(id===(formats.some(f=>f[0]===params.get('format'))?params.get('format'):'wide') && sec===(params.get('cut')==='28'?28:42))select(false)
+  if(id===(formats.some(f=>f[0]===params.get('format'))?params.get('format'):'wide') && sec===initial[0])select(false)
   row.append(group)
  }
  document.querySelector('#choices').append(row)

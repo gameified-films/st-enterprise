@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { span } from '../src/layout.js'
 
 // Timed Hermite keys. The end keys hold briefly to give the editor a clean cut.
 // The interior takes the camera from the port side of the glass, looks aft
@@ -48,9 +49,10 @@ function lens(c, widthFov, verticalFov) {
 
 export function reverse(tour) {
   const { camera: c, render } = tour
+  tour.room.door(0)
   return (t) => {
     const [x, y, z, yaw, pitch, roll, hf, vf] = sample(aft, t)
-    c.position.set(x, y, z)
+    c.position.set(x * span, y, z * span)
     c.rotation.set(pitch, yaw, roll, 'YXZ')
     lens(c, hf, vf)
     render(13.55 + t)

@@ -3,6 +3,7 @@ from pathlib import Path
 from base64 import b64encode
 from shutil import copyfile
 import re
+import json
 
 base = Path("dist")
 out = Path("build")
@@ -83,10 +84,11 @@ for name in ["bridge.webp", "departure.webp", "THREE-LICENSE.txt", "space/CREDIT
 for pattern in ["sound/v03/*.wav", "sound/CREDITS.txt", "space/*.webp", "optics/*.webp", "assets/index-*.css"]:
     for path in base.glob(pattern):
         copies[path] = path.relative_to(base)
-for slug, label in [("wide", "Widescreen"), ("square", "Square-1x1"), ("portrait", "Reels-9x16")]:
+for slug in ("wide", "square", "portrait"):
     copies[base / f"watch/{slug}.jpg"] = f"films/{slug}.jpg"
-    for duration in (28, 42):
-        copies[base / f"watch/{slug}-{duration}.mp4"] = f"films/First-Light-{label}-{duration}s.mp4"
+recordings = json.loads(Path("scripts/recordings.json").read_text())
+for local, info in recordings.items():
+    copies[base / "watch" / local] = "films/" + info["remote"]
 missing = [str(path) for path in copies if not path.is_file()]
 if missing:
     raise SystemExit("Missing local assets " + ", ".join(missing))
