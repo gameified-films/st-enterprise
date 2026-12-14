@@ -413,7 +413,9 @@ async function testStandalone() {
     await isolated.waitForSelector('#opening', { state: 'hidden' })
     assert.equal(await isolated.locator('#verb').textContent(), 'Open bridge doors')
     await isolated.waitForFunction(
-      () => document.pointerLockElement === document.querySelector('#view'),
+      () =>
+        document.pointerLockElement === document.querySelector('#view') &&
+        document.getElementById('lockAction').textContent === 'Unlock mouse',
       null,
       { timeout: 10000 },
     )
@@ -433,8 +435,13 @@ async function testStandalone() {
     await isolated.keyboard.press('e')
     await isolated.waitForFunction(() => document.pointerLockElement)
     await isolated.keyboard.press('p')
-    await isolated.waitForFunction(() => !document.pointerLockElement)
-    assert.equal(await isolated.locator('#lockAction').textContent(), 'Lock mouse')
+    // Chromium can clear the pointer before delivering pointerlockchange to the hint.
+    await isolated.waitForFunction(
+      () => !document.pointerLockElement && document.getElementById('lockAction').textContent === 'Lock mouse',
+      null,
+      { timeout: 10000 },
+    )
+    assert.equal(await isolated.locator('#lookHint').textContent(), 'Drag to look')
     assert(await isolated.isHidden('#opening'))
     console.log('Automatic mouse lock, P release, denial fallback and touch exclusion passed')
     await isolated.click('#replay')

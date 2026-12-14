@@ -111,7 +111,7 @@ export function flightPass(renderer, scene, camera, bow) {
         spill.value.copy(tint)
       }
     }
-    // Keep the cached optical wash attached to the observation glass.
+    // Center the cached optical wash on the same bow reference as the live window.
     const v = light.value.copy(bow).applyMatrix4(camera.matrixWorldInverse)
     const facing = T.MathUtils.smoothstep(-v.z, 0.01, 0.35)
     if (facing > 0) {

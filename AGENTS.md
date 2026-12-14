@@ -38,6 +38,7 @@ npm run dev
 | Scene, room and stations | `src/main.js`, `src/room.js`, `src/layout.js`, `src/helm.js`, `src/chairs.js` |
 | Movement, seating, doors and menus | `src/navigation.js`, `src/entrance.js`, `src/ui.js` |
 | Course, warp effects and ship motion | `src/course.js`, `src/warp.js`, `src/inertia.js`, `src/drive.glsl`, `src/strain.js` |
+| Windshield charts and approach angles | `src/viewer.js`, `src/hologram.js`, `src/approach.js` |
 | Destination skies and lighting | `src/voyage.js`, `src/celestial.js`, `src/space.js`, `src/flight-pass.js` |
 | Game audio and synthesis | `src/drive-audio.js`, `public/sound/`, `public/arrival.m4a`, `scripts/drive/` |
 | Forward view, lighting and audio | `src/space.js`, `src/lens.js`, `src/sound.js`, `public/space/` |
@@ -45,7 +46,7 @@ npm run dev
 | Recording gallery and player | `site/films/index.html`, `site/playback.js`, `scripts/site.py` |
 | Walkthrough checks and frame measurements | `tests/tour.mjs`, `tests/frame-cost.mjs` |
 
-Route distance in `src/course.js` changes cruise time. Keep the windshield, the sound buffer and the time when cancellation ends on the same clock. When adding a system, also check the HUD tag atlas, the star heading, the scene in `src/voyage.js` and its reflected color in `src/space.js`. The HUD uses shader uniforms for motion to avoid changing the texture each frame.
+Route distance in `src/course.js` changes cruise time. Keep the windshield, the sound buffer and the time when cancellation ends on the same clock. When adding a system, also check the HUD tag atlas, the star heading, the scene in `src/voyage.js` and its reflected color in `src/space.js`. The hologram repaints on course and phase changes. Its moving elements use shader uniforms. Keep the projected warp axis tied to the far end of the saucer stripe in `src/space.js` and `src/main.js`. Walk sideways near the glass to check alignment, then test **0** to reset zoom from each view.
 
 The Drydock finish uses `public/space/drydock.webp`. For paint changes, edit `scripts/bow.cjs` and check view **8**. The window’s saucer height and curvature are defined separately in `src/space.js`.
 

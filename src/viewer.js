@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { courseProjection } from './hologram.js'
 import { systems } from './course.js'
 import { makeSpace } from './space.js'
 import {
@@ -320,6 +321,7 @@ export function buildViewer(parent) {
   g.add(viewer)
   const hud = mesh(g, curvedPlane(W - 0.095, H - 0.104, 0.045), targeting())
   hud.name = 'Window HUD'
+  hud.projectCourse = courseProjection(hud, curvedPlane(2.34, 0.73, 0.054))
   // Recess the outside pane behind the graphite gasket. Keep the
   // brushed inner reveal and a single bright edge catching the cabin light.
   const stack = [

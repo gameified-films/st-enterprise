@@ -17,9 +17,13 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000) and choose **Enter bridge**. Press **E** to open the doors and **WASD** to move. To try warp, use **2** to approach the captain’s chair, **E** to sit, **[** or **]** to choose a course and **J** to engage. Stand up with **E** at any time. Only the captain’s chair can issue or cancel a course.
 
+Scroll or press **+** and **−** to zoom. Press **0** or **Numpad 0** to restore the default field of view for your current position.
+
 ### Destinations
 
 Travel between Earth, Asterion’s rings, the ice moon Neris, the twin suns of Vesper, Umbra’s black hole, Lyra’s spiral galaxy and Caelum’s pulsar. Longer routes extend the cruise between the two warp effects. Reduced motion suppresses the camera roll and recoil.
+
+The windshield charts your destination from selection through arrival. Press **G** to hide or show the glass display. Try Sol to Neris to fly into a nebula. Return trips vary your angle and elevation above the saucer.
 
 ### Game audio and recordings
 

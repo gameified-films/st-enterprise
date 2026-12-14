@@ -1,4 +1,5 @@
 import './warp.css'
+import { approachFor } from './approach.js'
 import { arrivalRoll, settleSeconds } from './inertia.js'
 import { systems, duration, drop, exitHit, transitDelay, recovery, bearing, flightFrame } from './course.js'
 import { fadeEntryCue, playAction, flightTime, engageSound, releaseSound, endFlightSound } from './sound.js'
@@ -25,6 +26,8 @@ export function createWarp(ui, reduced, manual) {
   // flight clock so standing up or plotting another course cannot reset it.
   const roll = { angle: 0, seconds: Infinity }
   let extra = 0, nextRoll = 0
+  const visits = new Uint32Array(systems.length)
+  let orbit = null, inbound = null, arrivalAge = Infinity
   let frame = { system: 0 },
     baseBearing = 84
   const options = systems.map((system, i) => {
@@ -55,6 +58,7 @@ export function createWarp(ui, reduced, manual) {
     abort.hidden = abort.disabled
   }
   function update() {
+    dirty = true
     panel.hidden = !aboard
     tray.classList.toggle('captain', aboard)
     tray.classList.toggle('travelling', running)
@@ -106,6 +110,8 @@ export function createWarp(ui, reduced, manual) {
     nav.reset()
     nav.unlock()
     nav.aimForward()
+    inbound = approachFor(current, target, visits[target])
+    arrivalAge = Infinity
     nextRoll = reduced ? 0 : arrivalRoll()
     running = true
     elapsed = 0
@@ -139,6 +145,9 @@ export function createWarp(ui, reduced, manual) {
     running = false
     if (!aborted) {
       current = target
+      orbit = inbound
+      visits[current]++
+      arrivalAge = Math.max(0, elapsed - exitHit - extra)
       baseBearing = bearing(baseBearing, current, 0, true)
     }
     target = null
@@ -172,6 +181,10 @@ export function createWarp(ui, reduced, manual) {
   function advance(dt) {
     if (!playing()) return
     dt = Math.max(0, dt)
+    if (arrivalAge < 7) {
+      arrivalAge += dt
+      dirty = true
+    }
     if (roll.seconds < settleSeconds + 0.5) roll.seconds += dt
     if (!running) return
     elapsed += dt
@@ -187,7 +200,7 @@ export function createWarp(ui, reduced, manual) {
   function tick(dt) {
     if (!manual) {
       if (running) syncTime()
-      else if (roll.seconds < settleSeconds + 0.5) advance(dt)
+      else if (roll.seconds < settleSeconds + 0.5 || arrivalAge < 7) advance(dt)
     }
     const refresh = running || dirty
     dirty = false
@@ -200,6 +213,9 @@ export function createWarp(ui, reduced, manual) {
     aboard = false
     pointerBack = false
     current = 0
+    orbit = inbound = null
+    arrivalAge = Infinity
+    visits.fill(0)
     baseBearing = 84
     roll.seconds = Infinity
     frame = { system: 0 }
@@ -259,6 +275,15 @@ export function createWarp(ui, reduced, manual) {
     },
     get active() {
       return aboard
+    },
+    get view() {
+      return frame.arrival ? inbound : orbit
+    },
+    get destination() {
+      return cancelled !== null ? null : target ?? (arrivalAge < 7 ? current : null)
+    },
+    get arrivalAge() {
+      return frame.arrival ? elapsed - exitHit - extra : arrivalAge
     },
     get frame() {
       return frame

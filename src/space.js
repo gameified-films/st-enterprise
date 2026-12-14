@@ -16,19 +16,22 @@ const flight = { value: new THREE.Vector4() }
 const destination = { value: 0 },
   calm = { value: 0 }
 const optics = { value: 1 }
+// The drive axis is a point over the far edge of the physical center stripe.
+// The tunnel, wake, star streaks and bridge projection share this world point.
+export const driveAxis = new THREE.Vector3(0, 1.692, -69.8)
+const courseView = { value: new THREE.Vector3() }
 
 const vertexShader = /* glsl */ `
-  uniform vec2 paneSize;
-  varying vec2 vUv, windowPoint, centerAngles;
+  uniform vec3 driveAxis;
+  varying vec2 vUv;
+  varying vec3 forward, rightAxis, upAxis;
   varying vec3 world, normalGlass;
 
   void main() {
     vUv = uv;
-    // Include the wider walkable deck in the actual physical pane aspect.
-    float aspect=(paneSize.x*length(modelMatrix[0].xyz))/(paneSize.y*length(modelMatrix[1].xyz));
-    windowPoint=(uv-.5)*vec2(2.,2./aspect);
-    vec3 forward = normalize(modelMatrix[3].xyz - cameraPosition);
-    centerAngles = vec2(atan(forward.x,-forward.z),asin(forward.y));
+    forward = normalize(driveAxis - cameraPosition);
+    rightAxis = normalize(cross(forward, vec3(0.,1.,0.)));
+    upAxis = cross(rightAxis,forward);
     world = (modelMatrix * vec4(position,1.)).xyz;
     normalGlass = mat3(modelMatrix) * normal;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -36,7 +39,8 @@ const vertexShader = /* glsl */ `
 `
 
 const fragmentShader = /* glsl */ `
-  varying vec2 vUv, windowPoint, centerAngles;
+  varying vec2 vUv;
+  varying vec3 forward, rightAxis, upAxis;
   varying vec3 world, normalGlass;
   uniform sampler2D stars;
   uniform sampler2D surface;
@@ -47,6 +51,7 @@ const fragmentShader = /* glsl */ `
   uniform float flares;
   uniform vec3 attitude;
   uniform vec2 approach;
+  uniform vec3 courseView;
   uniform sampler2D bow;
   const float PI = 3.14159265;
   #define BRIDGE_TRANSIT
@@ -157,7 +162,7 @@ const fragmentShader = /* glsl */ `
     // Bright silver reflection on the curved paint, and deck running lights.
     float glintX = destination<.5 ? -.086 : destination<1.5 ? -.29 : destination<2.5 ? .156 :
                   destination<3.5 ? -.172 : destination<4.5 ? .048 : destination<5.5 ? -.113 : .122;
-    glintX=(glintX-heading*.86)*(1.-flight.x);
+    glintX=(glintX+courseView.x-heading*.86)*(1.-flight.x);
     float spec = exp(-16.*abs(ray.x-glintX+a*.24+.022*(noise-.5)));
     spec *= (.08+.89*smoothstep(10.,60.,radial))*(.6+.4*noise);
     float inset = stripe(radial-25.,1.42)*stripe(fract(sect*.0625)-.5,.25);
@@ -230,13 +235,15 @@ const fragmentShader = /* glsl */ `
   void main() {
     vec3 ray = normalize(world - cameraPosition);
     vec2 local = vec2(atan(ray.x,-ray.z),asin(ray.y));
-    // Preserve parallax in the background. Roll, approach and streaks
-    // radiate from the same point on the pane as the warp tunnel.
+    // Project each ray onto the ship's travel plane. A lateral step changes
+    // which part of the glass intersects the axis, even at arm's length.
+    vec2 along = vec2(dot(ray,rightAxis),dot(ray,upAxis));
+    vec2 fieldPoint = 1.29*along/max(.46,dot(forward,ray));
+    vec2 centerAngles=vec2(atan(forward.x,-forward.z),asin(forward.y));
     vec2 fromBow = turn(attitude.z)*(local-centerAngles);
     vec2 angle = centerAngles + fromBow*(1.+.46*approach.y)
-                 + attitude.xy + vec2(heading,.079*abs(heading));
-    // The u coordinate spans the full width even on a cropped portrait view.
-    float px=2.*length(vec2(dFdx(vUv.x),dFdy(vUv.x)));
+                 + attitude.xy + vec2(heading,.079*abs(heading))-courseView.xy;
+    float px=clamp(length(dFdx(fieldPoint)),.00012,.009);
     starAxis=mat2(.89,-.456,.456,.89)*fromBow;
     stretching=calm>.5?0.:smoothstep(.28,1.58,driveTime)*(1.-smoothstep(1.6,2.35,driveTime))*flight.y;
     stretching+=.96*approach.x;
@@ -253,7 +260,10 @@ const fragmentShader = /* glsl */ `
     vec3 color=vec3(0.);
     // Below the steepest possible rim, the opaque bow replaces the sky.
     if(ray.y > -.27 && flight.x<1.) {
-      if(destination>.5) color=newSystem(angle);
+      if(destination>.5) {
+        color=newSystem(angle);
+        if(courseView.z>.5) color=cloudBank(angle,color);
+      }
       else {
         if (altitude < 0.) color = earth(n, daylight);
         else {
@@ -282,12 +292,12 @@ const fragmentShader = /* glsl */ `
     if(weight>0. && ray.y>-.27){
       vec3 radiance;
       if(calm>.5){
-        radiance=slip(windowPoint,.78+.042*driveTime);
+        radiance=slip(fieldPoint,.78+.042*driveTime);
         weight=flight.x;
       }else{
         vec3 linear=sRGBTransferEOTF(vec4(clamp(color,0.,1.),1.)).rgb;
         vec3 orbit=-log(max(vec3(.0001),1.-linear))/1.42;
-        radiance=driveField(windowPoint,driveTime,px,orbit);
+        radiance=driveField(fieldPoint,driveTime,px,orbit);
       }
       vec3 mapped=1.-exp(-max(vec3(0.),radiance)*1.42);
       color=mix(color,sRGBTransferOETF(vec4(mapped,1.)).rgb,weight);
@@ -296,7 +306,7 @@ const fragmentShader = /* glsl */ `
     // Use the integral of the same speed, never frame increments.
     if(approach.x>0. && ray.y>-.27 && flight.x<1.) {
       float speed=approach.x;
-      vec3 tracks=stellar(windowPoint,7.1-1.13*approach.y,1.14*speed,.52,px);
+      vec3 tracks=stellar(fieldPoint,7.1-1.13*approach.y,1.14*speed,.52,px);
       color+=vec3(.65,.81,1.)*(1.-exp(-tracks))*.67*speed*(1.-flight.x);
     }
     color = saucer(color,ray);
@@ -346,7 +356,8 @@ export function makeSpace(width, height) {
       approach,
       driveTime,
       exitTime,
-      paneSize: { value: new THREE.Vector2(width, height) },
+      driveAxis: { value: driveAxis },
+      courseView,
       uGrain: { value: makeGrain() },
       destination,
       calm,
@@ -381,8 +392,9 @@ const tint = [
   [0.091, 0.052, 0.17],
   [0.018, 0.117, 0.173],
 ]
-export function updateSpace(timeSeconds, flaresEnabled = true, state = { system: 0 }, sky = null) {
+export function updateSpace(timeSeconds, flaresEnabled = true, state = { system: 0 }, sky = null, view = null) {
   const { system, field = 0, visibility = 0, light = 0, charge = 0, reduced = false } = state
+  courseView.value.set(view?.yaw || 0, view?.pitch || 0, view?.cloud || 0)
   heading.value = state.heading || 0
   if (sky) attitude.value.copy(sky)
   else attitude.value.setScalar(0)
