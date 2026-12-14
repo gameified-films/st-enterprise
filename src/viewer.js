@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { systems } from './course.js'
 import { makeSpace } from './space.js'
 import {
   pi,
@@ -184,9 +185,8 @@ function targeting() {
     text('NCC–1701', 159, 193, 24)
     text('PRIMARY  /  01', 159, 219, 14, light)
     text('OPTICAL   1.00', 179, 349, 12)
-    text('084', 3355, 193, 31)
     text('HDG', 3303, 193, 18, light)
-    text('SOL  /  III', 3310, 217, 16)
+    text(systems[0].id, 3310, 217, 16)
     text('TRACK', 179, 761)
     text('051.3', 179, 786, 20)
     text('INERTIAL', 3302, 762)
@@ -227,7 +227,91 @@ function targeting() {
       grad.addColorStop(pos, color)
     block(0, 0, w, h, grad)
   })
-  return decal(map, 0.85, T.AdditiveBlending)
+  // Select a small, pre-drawn tag instead of uploading the entire HUD
+  // at the busiest moment of the exit. The Sol tag stays in the main map.
+  const material = decal(map, 0.85, T.AdditiveBlending)
+  const tags = texture(128, 256, (c) => {
+    c.font = '500 16px monospace'
+    c.fillStyle = '#ddfbff'
+    systems.forEach(({ id }, i) => c.fillText(id, 4, i * 32 + 20))
+  })
+  // Pre-rasterized heading numerals share one sampler on every course.
+  const numerals = texture(240, 40, (c) => {
+    c.font = '500 31px monospace'
+    c.fillStyle = '#ddfbff'
+    for (let i = 0; i < 10; i++) c.fillText(String(i), i * 24 + 2, 31)
+  })
+  const hdg = { value: 84 }
+  const selected = { value: 0 }
+  const compass = { value: 84 }
+  const telemetry = { value: new T.Vector4() }
+  material.setSystem = (frame) => {
+    hdg.value = frame.bearing ?? 84
+    selected.value = frame.system
+    compass.value = frame.reduced ? 84 : frame.compass ?? hdg.value
+    // The existing scales track turn, energy and braking. No texture uploads.
+    const turn = frame.bank || 0
+    const power = Math.max(frame.field || 0, (frame.charge || 0) * 0.74)
+    const brake = frame.approach?.speed || 0
+    telemetry.value.set(turn, power, brake, frame.reduced ? 0 : frame.t || 0)
+  }
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.tags = { value: tags }
+    shader.uniforms.selected = selected
+    shader.uniforms.hdg = hdg
+    shader.uniforms.motion = telemetry
+    shader.uniforms.compass = compass
+    shader.uniforms.numerals = { value: numerals }
+    shader.fragmentShader =
+      'uniform sampler2D tags,numerals; uniform float selected,hdg,compass; uniform vec4 motion;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
+        vec2 tag=vec2(vMapUv.x,1.-vMapUv.y)*vec2(3584.,1080.)-vec2(3306.,197.);
+        vec2 digit=tag-vec2(49.,-35.);
+        if(digit.x>=0. && digit.x<57. && digit.y>=0. && digit.y<36.){
+          float places=floor(digit.x/19.);
+          float value=mod(floor(hdg/(places<.5 ? 100. : places<1.5 ? 10. : 1.)),10.);
+          vec2 coord=vec2(24.*value+2.+mod(digit.x,19.),40.-digit.y);
+          vec4 glyph=texture2D(numerals,coord/vec2(240.,40.));
+          diffuseColor*=mix(texture2D(map,vMapUv),vec4(glyph.rgb,1.),glyph.a);
+        } else if(selected>.5 && tag.x>=0. && tag.y>=0. && tag.x<118. && tag.y<28.){
+          vec4 glyph=texture2D(tags,vec2(tag.x,256.-tag.y-32.*selected)/vec2(128.,256.));
+          vec4 bg=texture2D(map,vec2(vMapUv.x,1.-225./1080.));
+          diffuseColor*=mix(bg,vec4(glyph.rgb,1.),glyph.a);
+        } else {
+          // Scroll the existing lower compass beneath the fixed chevron.
+          vec2 p=tag+vec2(3306.,197.);
+          vec2 sampleAt=vMapUv;
+          float ruler=abs(p.x-1792.);
+          if(ruler<242. && p.y>970. && p.y<992.) {
+            float shift=mod(compass-84.+360.,5.)*9.;
+            sampleAt.x+=(mod(p.x-1792.+shift+112.5,225.)-112.5-(p.x-1792.))/3584.;
+          }
+          diffuseColor*=texture2D(map,sampleAt);
+          float edge=min(p.x,3584.-p.x);
+          float side=p.x<1792.?-1.:1.;
+          float swing=max(0.,side*motion.x);
+          float energy=max(motion.y,motion.z);
+          float moving=max(abs(motion.x),energy);
+          if(moving>.001) {
+            float intensity=0.;
+            if(edge>144. && edge<190. && p.y>658. && p.y<834.) {
+              float level=(834.-p.y)/176.;
+              intensity=1.-smoothstep(energy-.035,energy+.045,level);
+            }
+            if(edge>142. && edge<316. && p.y>92. && p.y<119.) {
+              float wave=fract(.51*motion.w+side*(edge-145.)/169.);
+              intensity=(swing+.33*motion.y)*smoothstep(.58,1.,wave);
+            }
+            if(p.y>970. && p.y<992. && ruler<243.)
+              intensity=exp(-abs(p.x-1792.-184.*motion.x)*.029)*moving;
+            diffuseColor.rgb*=1.+intensity*vec3(.53,1.17,1.28);
+          }
+        }`,
+      )
+  }
+  return material
 }
 export function buildViewer(parent) {
   const g = group(parent, 0, 1.692, -5.19)

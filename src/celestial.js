@@ -8,11 +8,26 @@ export const celestial = /* glsl */ `
     v+=dot(v,v.yzx+33.33);
     return fract((v.xxy+v.yzz)*v.zyx);
   }
+  #ifdef BRIDGE_TRANSIT
+  // Only the bridge changes these coordinates. The exterior camera shares
+  // the original orbit sky, without a dependency on the flight shader.
+  vec2 starAxis;
+  float stretching;
+  #endif
   vec3 starLayer(vec2 p, float pitch, float density){
     vec2 uv=p*pitch;
     vec3 seed=hashStar(floor(uv));
     vec2 offset=fract(uv)-(.16+.68*seed.xy);
     float px=max(.018,length(dFdx(uv))+.03*length(dFdy(uv)));
+    #ifdef BRIDGE_TRANSIT
+    if(stretching>0.){
+      // Sweep the existing per-cell point about the flight vector. This is
+      // evaluated behind the moons, rings and planet, never over their faces.
+      vec2 tail=starAxis*stretching*min(pitch*.024,.80);
+      float along=clamp(-dot(offset,tail)/max(.000001,dot(tail,tail)),0.,1.);
+      offset+=tail*along;
+    }
+    #endif
     float dist=length(offset)/px;
     float flux=pow(clamp(1.-seed.z/density,0.,1.),3.);
     vec3 tint=mix(vec3(.59,.77,1.),vec3(1.,.815,.59),smoothstep(.34,.96,fract(seed.x*53.)));
@@ -22,7 +37,14 @@ export const celestial = /* glsl */ `
   }
   vec3 starlight(vec2 angle){
     vec2 uv=mat2(.89,-.456,.456,.89)*angle;
-    vec3 milky=texture2D(milkyWay,uv*vec2(.205,.41)+vec2(.595,.504)).rgb;
+    vec2 galactic=uv*vec2(.205,.41)+vec2(.595,.504);
+    #ifdef BRIDGE_TRANSIT
+    galactic.y=.5+.39*sin((galactic.y-.5)*2.564);
+    #endif
+    vec3 milky=texture2D(milkyWay,galactic).rgb;
+    #ifdef BRIDGE_TRANSIT
+    uv-=starAxis*.085*stretching;
+    #endif
     vec3 points=starLayer(uv,92.,.53)*.61 + starLayer(uv,39.7,.23);
     return 1.86*milky+points;
   }
@@ -34,6 +56,9 @@ export const celestial = /* glsl */ `
     if(r2>1.+aa) return bg;
     vec3 n=vec3(local,sqrt(max(0.,1.-r2)));
     vec2 uv=vec2(.50+atan(n.x,n.z)/6.283185,.5+asin(clamp(n.y,-1.,1.))/3.14159);
+    #ifdef BRIDGE_TRANSIT
+    uv.x+=.001*t;
+    #endif
     float albedo=texture2D(moon,uv).r;
     float sunlight=max(0.,dot(light,n));
     vec3 rock=albedo*albedo*(vec3(.085,.155,.248)+vec3(1.98,1.91,1.85)*sqrt(sunlight));

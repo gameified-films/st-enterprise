@@ -2,7 +2,7 @@
 
 [Repository](https://github.com/gameified-films/st-enterprise) · [Play in the browser](https://star-trek-enterprise.mensajay.chatgpt.site)
 
-This unofficial Three.js walkthrough recreates the 2009 Enterprise bridge. Players can watch the 42-second opening, *First Light*, or enter the turbolift and explore the stations. The instrument displays are decorative.
+This unofficial Three.js walkthrough recreates the 2009 Enterprise bridge. Players can watch the 42-second opening, *First Light*, or enter the turbolift and explore the stations. The captain’s chair can plot a course between seven systems. The other station displays are decorative.
 
 ## Start from the live site
 
@@ -21,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-3. Open [localhost:3000](http://localhost:3000) in a WebGL 2 browser. Choose **Enter bridge**. The 3D game works without the optional media. A missing opening or music file in a clean checkout is expected. Press **E** to open the lift and **1** for an overview. Use **8** to check the window.
+3. Open [localhost:3000](http://localhost:3000) in a WebGL 2 browser. Choose **Enter bridge**. The sound package comes with the clone. The first dev server or build downloads the opening from the game site. Press **E** to open the lift and **1** for an overview. Use **8** to check the window. Press **2**, **E**, **]**, then **J** to approach the captain’s chair, sit, choose the next destination and engage warp. **E** also lets you stand while the ship is moving. Only the seated captain can give orders, including **X** to cancel before deceleration.
 4. Make a small visible change first. Run `npm run build` and the relevant checks below. For a contribution, push only the feature branch to the fork and [compare against main](https://github.com/gameified-films/st-enterprise/compare). Choose the fork’s branch as the head. Include the change, tests and a screenshot or short clip.
 
 ## Build a first scene
@@ -34,13 +34,18 @@ npm run dev
 
 | Area | Start here |
 | --- | --- |
-| Launch screen and film controls | `index.html`, `src/opening.js`, `src/opening.css` |
+| Launch screen and video controls | `index.html`, `src/opening.js`, `src/opening.css` |
 | Scene, room and stations | `src/main.js`, `src/room.js`, `src/layout.js`, `src/helm.js`, `src/chairs.js` |
 | Movement, seating, doors and menus | `src/navigation.js`, `src/entrance.js`, `src/ui.js` |
+| Course, warp effects and ship motion | `src/course.js`, `src/warp.js`, `src/inertia.js`, `src/drive.glsl`, `src/strain.js` |
+| Destination skies and lighting | `src/voyage.js`, `src/celestial.js`, `src/space.js`, `src/flight-pass.js` |
+| Game audio and synthesis | `src/drive-audio.js`, `public/sound/`, `public/arrival.m4a`, `scripts/drive/` |
 | Forward view, lighting and audio | `src/space.js`, `src/lens.js`, `src/sound.js`, `public/space/` |
-| Ship model and film cameras | `cinematic/enterprise.js`, `cinematic/exterior.js`, `cinematic/interior.js`, `cinematic/return.js` |
-| Film gallery and player | `site/films/index.html`, `site/playback.js`, `scripts/site.py` |
+| Ship model and recording cameras | `cinematic/enterprise.js`, `cinematic/exterior.js`, `cinematic/interior.js`, `cinematic/return.js` |
+| Recording gallery and player | `site/films/index.html`, `site/playback.js`, `scripts/site.py` |
 | Walkthrough checks and frame measurements | `tests/tour.mjs`, `tests/frame-cost.mjs` |
+
+Route distance in `src/course.js` changes cruise time. Keep the windshield, the sound buffer and the time when cancellation ends on the same clock. When adding a system, also check the HUD tag atlas, the star heading, the scene in `src/voyage.js` and its reflected color in `src/space.js`. The HUD uses shader uniforms for motion to avoid changing the texture each frame.
 
 The Drydock finish uses `public/space/drydock.webp`. For paint changes, edit `scripts/bow.cjs` and check view **8**. The window’s saucer height and curvature are defined separately in `src/space.js`.
 
@@ -48,19 +53,19 @@ The Drydock finish uses `public/space/drydock.webp`. For paint changes, edit `sc
 
 - **Build** — `npm run build` creates `dist/`. Use `npm run preview` to inspect the result.
 - **Walkthrough** — Press **E** at the lift doors. Walk with **WASD**, look with the mouse and toggle pointer lock with **P**. Check a chair with **E**, pause and resume with **Esc**, then inspect the window with **8**. Check touch controls when changing movement or menus.
-- **Browser suite** — With both local media files below, use `npm run offline` to build the standalone walkthrough, then `npm test` to check navigation, seating, menus, audio and playback. The tests use Chromium. Set `CHROMIUM_PATH` if the executable is outside `/usr/bin/chromium`.
+- **Browser suite** — With the opening downloaded, use `npm run offline` to build the standalone walkthrough, then `npm test` to check navigation, seating, menus, audio and playback. The tests use Chromium. Set `CHROMIUM_PATH` if the executable is outside `/usr/bin/chromium`.
+- **Flight and sound** — Run `node tests/inertia.mjs` for motion limits and `node tests/warp.mjs` for all 42 routes, course timing, free movement, reduced motion and cancellation. Run `node tests/drive-audio.mjs` for cue hashes, loop continuity, synchronization and audio levels.
 - **Rendering** — `node tests/frame-cost.mjs` samples six views in software WebGL. Compare runs on the same machine.
 
 ## Optional media
 
-Use only files you have rights to use. Keep recordings and film exports out of Git.
+The videos are game recordings. Only exported video is optional for gameplay. Git includes all runtime sound effects and the edited 13.1-second music cue. Leave the full track and private sources out of commits. Check the rights to any media you intend to redistribute.
 
-- `public/opening.mp4` is the 42-second opening in H.264/AAC at 1920 × 864 and 24 fps.
-- `public/arrival.m4a` is the 13.1-second AAC door cue with fades.
+`npm run dev` and `npm run build` fetch the 42-second H.264/AAC opening from the live game into `public/opening.mp4` if it is missing. The helper verifies downloads, keeps user-supplied overrides and updates its own cached copies when the manifest changes. Use `BRIDGE_MEDIA=off` to skip the network request. The bridge works offline without a video.
 
-The gallery edition also needs six local MP4s in `public/watch/`. Combine each of `wide`, `square` and `portrait` with `-28.mp4` and `-42.mp4`. The gallery uses `wide-42.mp4` for the opening. With the cue and these files in place, `npm run build` followed by `python3 scripts/site.py` prepares a new `build/` directory. Serve that directory at the web root to check the gallery, the guide link under **Controls → NCC–1701 / DECK 01**, and the public guides at `/AGENTS.md` and `/llms.txt`.
+The gallery edition also needs the six game recordings under `public/watch/`. Use `wide`, `square` and `portrait` with `-28.mp4` and `-42.mp4`. Run `npm run build` and then `python3 scripts/site.py` to create a fresh `build/`. Serve it at the web root and check `/films/`, `/AGENTS.md` and `/llms.txt`.
 
-See [Rendering First Light](https://github.com/gameified-films/st-enterprise/blob/main/docs/rendering.md) for camera captures, film assembly, music timing and artwork generation.
+See [Rendering First Light](https://github.com/gameified-films/st-enterprise/blob/main/docs/rendering.md) for camera captures, video assembly, music timing and artwork generation.
 
 ## Credit and contributions
 

@@ -350,10 +350,10 @@ dd span {
   width: 10px;
   transition: transform 0.2s;
 }
-.setting button[aria-pressed='true'] .switch {
+button[aria-pressed='true'] .switch {
   background: #3583ae;
 }
-.setting button[aria-pressed='true'] .switch::after {
+button[aria-pressed='true'] .switch::after {
   transform: translateX(12px);
 }
 #credits {
@@ -542,9 +542,6 @@ noscript {
 #dock button[aria-expanded='true']:hover::after {
   display: none;
 }
-#view.selectable:not(.dragging) {
-  cursor: pointer;
-}
 #seat {
   position: absolute;
   pointer-events: auto;
@@ -717,6 +714,18 @@ noscript {
 }
 #resumeGame:hover {
   background: white;
+}
+#pauseMenu #pauseNightWatch {
+  justify-content: space-between;
+  text-align: left;
+  padding: 7px 14px;
+}
+#watchHint {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #acbfd5;
 }
 #mainMenu {
   border: 1px solid #add9ff4a;

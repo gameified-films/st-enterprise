@@ -7,14 +7,14 @@ const script = /<script type="module"[^>]+src="([^"]+)"[^>]*><\/script>/
 const css = /<link rel="stylesheet"[^>]+href="([^"]+)"[^>]*>/
 let js = read(html.match(script)[1])
 const style = read(html.match(css)[1])
-for (const folder of ['space', 'optics']) {
+for (const folder of ['space', 'optics', 'sound/v03']) {
   for (const file of readdirSync('dist/' + folder)) {
-    if (!/\.(jpg|webp)$/.test(file)) continue
+    if (!/\.(jpg|webp|wav)$/.test(file)) continue
     const path = './' + folder + '/' + file
-    const mime = file.endsWith('webp') ? 'webp' : 'jpeg'
+    const mime = file.endsWith('wav') ? 'audio/wav' : file.endsWith('webp') ? 'image/webp' : 'image/jpeg'
     const encoded = readFileSync('dist/' + path, 'base64')
-    if (!js.includes(path)) throw new Error('Missing texture reference ' + path)
-    js = js.replaceAll(path, 'data:image/' + mime + ';base64,' + encoded)
+    if (!js.includes(path)) throw new Error('Missing asset reference ' + path)
+    js = js.replaceAll(path, 'data:' + mime + ';base64,' + encoded)
   }
 }
 for (const file of ['bridge.webp', 'departure.webp']) {
@@ -29,7 +29,7 @@ js = js.replace('./arrival.m4a', () => 'data:audio/mp4;base64,' + cue)
 const video = readFileSync('dist/opening.mp4', 'base64')
 if (!js.includes('./opening.mp4')) throw new Error('Missing opening source')
 js = js.replace('./opening.mp4', () => 'data:video/mp4;base64,' + video)
-const legal = ['node_modules/three/LICENSE', 'public/space/CREDITS.txt']
+const legal = ['node_modules/three/LICENSE', 'public/space/CREDITS.txt', 'public/sound/CREDITS.txt']
   .map((p) => readFileSync(p, 'utf8'))
   .join('\n')
 html = html

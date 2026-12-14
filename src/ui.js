@@ -1,4 +1,4 @@
-import { setAmbience } from './sound.js'
+import { setAmbience, setNightWatch, playAction } from './sound.js'
 import { positions } from './navigation.js'
 const icon = {
   views: '<path d="M3 7h4l2-3h6l2 3h4v12H3Z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -61,6 +61,7 @@ export function controls(effects) {
     if (wasOpen) return
     interaction()
     pane.hidden = false
+    if (pane === views) playAction('select')
     el(pane === views ? 'viewpoints' : 'controls').setAttribute('aria-expanded', 'true')
     navigation.reset()
   }
@@ -127,9 +128,33 @@ export function controls(effects) {
     el('verb').textContent = door ? 'Open bridge doors' : occupied ? 'Stand up' : 'Sit down'
   }
   seat.onclick = () => {
+    if (document.pointerLockElement) return
     navigation.nearest()
     el('view').focus({ preventScroll: true })
   }
+  const watches = [el('nightWatch'), el('pauseNightWatch')]
+  let night = false
+  try {
+    night = localStorage.getItem('first-light.nightWatch') === 'true'
+  } catch {
+    // Storage may be unavailable in private browsing or the standalone file.
+  }
+  function showWatch() {
+    setNightWatch(night)
+    for (const button of watches) button.setAttribute('aria-pressed', String(night))
+  }
+  function changeWatch() {
+    night = !night
+    showWatch()
+    if (!el('pauseMenu').open) notice(night ? 'Night watch' : 'Active bridge')
+    try {
+      localStorage.setItem('first-light.nightWatch', String(night))
+    } catch {
+      // The in-memory preference still lasts for this visit.
+    }
+  }
+  for (const button of watches) button.onclick = changeWatch
+  showWatch()
   const audioButton = el('sound')
   audioButton.onclick = async () => {
     const change = ++audioChange
@@ -176,12 +201,16 @@ export function controls(effects) {
   el('hud').onclick = () => {
     effects.hud.visible = !effects.hud.visible
     el('hud').setAttribute('aria-pressed', String(effects.hud.visible))
+    if (effects.hud.visible && !el('experience').inert) playAction('scan')
     navigation.projection()
   }
   function shortcut(code) {
     switch (code) {
       case 'KeyF':
         fullscreen.click()
+        break
+      case 'KeyN':
+        changeWatch()
         break
       case 'KeyM':
         audioButton.click()
@@ -225,7 +254,9 @@ export function controls(effects) {
       if (!effects.hud.visible) el('hud').click()
       audioChange++
       setAmbience(false)
-      soundChosen = sound = false
+      // Retain an explicit mute across trips and a return to the title screen.
+      soundChosen = soundChosen && !sound
+      sound = false
       audioButton.setAttribute('aria-pressed', 'false')
       setButton('sound', 'Enable ambience', 'silent')
     },

@@ -124,7 +124,7 @@ export function flareRig(scene) {
     }
     camera.updateMatrixWorld()
     let strongest = 0
-    const factor = Math.tan((camera.fov * Math.PI) / 360) * 2
+    const factor = Math.tan((camera.getEffectiveFOV() * Math.PI) / 360) * 2
     for (const f of points) {
       projected.copy(f.pos).project(camera)
       const radial = Math.max(Math.abs(projected.x), Math.abs(projected.y))

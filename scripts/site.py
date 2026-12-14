@@ -42,7 +42,7 @@ source = source.replace(module.name, "bridge.js")
 source=source.replace('<title>USS Enterprise • Bridge 01</title>', '''<title>Enterprise · Bridge 01</title>
     <meta name="description" content="Walk the Enterprise bridge, take the captain’s chair, and watch First Light. An unofficial 3D Star Trek fan project." />
     <meta property="og:title" content="First Light · Enterprise Bridge"/>
-    <meta property="og:description" content="Step onto the 2009 Enterprise bridge and watch the short film."/>
+    <meta property="og:description" content="Step onto the 2009 Enterprise bridge and watch the opening game recording."/>
     <style>
       #titleCard .library{position:absolute;z-index:3;top:max(20px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));font:500 .92rem -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;display:flex;align-items:center;gap:.65rem;min-height:44px;border:1px solid #b7daff4a;border-radius:2rem;padding:0 1.2rem;background:#040f20bb;backdrop-filter:blur(10px);color:#e5f2ff;box-shadow:0 4px 24px #0003;}
       .library svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
@@ -71,7 +71,7 @@ source=source.replace('  </body>', '''    <script>
       }, () => { document.getElementById('mediaError').hidden = false })
     </script>
   </body>''')
-source=source.replace('src="./assets/bridge.js"','src="./assets/bridge.js?v=8"')
+source=source.replace('src="./assets/bridge.js"','src="./assets/bridge.js?v=11"')
 
 copies = {
     guide: "AGENTS.md",
@@ -80,7 +80,7 @@ copies = {
 }
 for name in ["bridge.webp", "departure.webp", "THREE-LICENSE.txt", "space/CREDITS.txt"]:
     copies[base / name] = name
-for pattern in ["space/*.webp", "optics/*.webp", "assets/index-*.css"]:
+for pattern in ["sound/v03/*.wav", "sound/CREDITS.txt", "space/*.webp", "optics/*.webp", "assets/index-*.css"]:
     for path in base.glob(pattern):
         copies[path] = path.relative_to(base)
 for slug, label in [("wide", "Widescreen"), ("square", "Square-1x1"), ("portrait", "Reels-9x16")]:

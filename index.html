@@ -112,7 +112,7 @@
           <span class="touch">Left thumb to walk · Drag to look</span>
         </div>
         <div id="notice" role="status" aria-live="polite"></div>
-        <button id="seat" hidden aria-keyshortcuts="E Enter" aria-live="polite">
+        <button id="seat" hidden aria-keyshortcuts="E" aria-live="polite">
           <kbd>E</kbd>
           <svg class="touch" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -123,6 +123,29 @@
           <span class="divider"></span>
           <span id="station"></span>
         </button>
+        <section id="course" aria-label="Captain’s navigation" hidden>
+          <header>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="6" stroke-dasharray="1 3" />
+              <path d="M12 3v3m0 12v3M3 12h3m12 0h3M9 15l2-4 5-3-3 5z" />
+            </svg>
+            <span id="courseStatus" role="status" aria-live="polite"></span>
+            <span id="plotKeys"><kbd>[</kbd><kbd>]</kbd></span>
+            <span id="heading" aria-hidden="true"></span>
+            <span id="orbit">In orbit · <b id="location"></b></span>
+          </header>
+          <div id="setCourse">
+            <div id="destinations" role="group" aria-label="Destination systems"></div>
+            <button type="button" id="engage" aria-keyshortcuts="J" disabled>Engage warp <kbd>J</kbd></button>
+          </div>
+          <div id="transit" hidden>
+            <span id="routeFrom"></span>
+            <span id="track"><i id="progress"></i></span>
+            <strong id="routeTo"></strong>
+            <button id="abort" type="button" aria-keyshortcuts="X">Cancel <kbd>X</kbd></button>
+          </div>
+        </section>
         <div id="tray">
           <aside id="views" class="sheet" hidden aria-label="Bridge viewpoints">
             <header>
@@ -137,8 +160,9 @@
               <button data-action="dismiss" aria-label="Close controls"></button>
             </header>
             <div class="touch help-touch">
-              Slide your left thumb to walk. Drag on the right to look. Tap a chair or its prompt to sit. Tap
-              Stand up to leave.
+              Slide your left thumb to walk. Drag on the right to look. Tap Sit down at a station. Tap
+              Stand up anytime, even in flight. Only the captain’s chair can plot, engage or cancel a course.
+              Return to the chair before deceleration to cancel.
             </div>
             <dl>
               <div>
@@ -167,7 +191,15 @@
               </div>
               <div>
                 <dt>Open doors, sit or stand</dt>
-                <dd><kbd>E</kbd><span>or</span><kbd>Enter</kbd></dd>
+                <dd><kbd>E</kbd></dd>
+              </div>
+              <div>
+                <dt>Captain’s chair · destination</dt>
+                <dd><kbd>[</kbd><kbd>]</kbd></dd>
+              </div>
+              <div>
+                <dt>Engage / cancel from captain’s chair</dt>
+                <dd><kbd>J</kbd><span>/</span><kbd>X</kbd></dd>
               </div>
               <div>
                 <dt>Zoom</dt>
@@ -194,6 +226,9 @@
               <button id="hud" aria-keyshortcuts="G" aria-pressed="true">
                 Window HUD <kbd>G</kbd><span class="switch"></span>
               </button>
+              <button id="nightWatch" aria-keyshortcuts="N" aria-pressed="false">
+                Night watch <kbd>N</kbd><span class="switch"></span>
+              </button>
               <button id="flares" aria-keyshortcuts="L" aria-pressed="true">
                 Lens flare <kbd>L</kbd><span class="switch"></span>
               </button>
@@ -202,7 +237,7 @@
               <summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>
               <p>
                 Unofficial 3D study of the 2009 Enterprise bridge. The geometry, displays and ambient sounds
-                were made for this walkthrough.
+                were made for this walkthrough. Film Research created the bridge ambience, warp and navigation sounds with original synthesis.
               </p>
               <p>
                 The opening features “Enterprising Young Men” by Michael Giacchino, from the 2009
@@ -294,6 +329,10 @@
           <path fill="currentColor" d="M6 4.5 19 12 6 19.5Z" />
         </svg>
         Resume
+      </button>
+      <button id="pauseNightWatch" aria-keyshortcuts="N" aria-pressed="false" aria-describedby="watchHint">
+        <span>Night watch<small id="watchHint">Fewer console sounds</small></span>
+        <span class="switch" aria-hidden="true"></span>
       </button>
       <button id="mainMenu" aria-describedby="resetHint">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6 4 12l6 6M4 12h16" /></svg>

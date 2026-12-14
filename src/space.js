@@ -1,17 +1,34 @@
 import * as THREE from 'three'
+import driveField from './drive.glsl?raw'
+import { voyage } from './voyage.js'
 import { celestial } from './celestial.js'
 
 // Trace through the curved pane in bridge coordinates. The HUD is a distinct
 // surface in front of it and does not move with the distant sky.
 const time = { value: 0 }
+export const spill = { value: new THREE.Vector3() }
+const driveTime = { value: -1 }
+const exitTime = { value: 6.82 }
+const heading = { value: 0 }
+const attitude = { value: new THREE.Vector3() }
+const approach = { value: new THREE.Vector2() }
+const flight = { value: new THREE.Vector4() }
+const destination = { value: 0 },
+  calm = { value: 0 }
 const optics = { value: 1 }
 
 const vertexShader = /* glsl */ `
-  varying vec2 vUv;
+  uniform vec2 paneSize;
+  varying vec2 vUv, windowPoint, centerAngles;
   varying vec3 world, normalGlass;
 
   void main() {
     vUv = uv;
+    // Include the wider walkable deck in the actual physical pane aspect.
+    float aspect=(paneSize.x*length(modelMatrix[0].xyz))/(paneSize.y*length(modelMatrix[1].xyz));
+    windowPoint=(uv-.5)*vec2(2.,2./aspect);
+    vec3 forward = normalize(modelMatrix[3].xyz - cameraPosition);
+    centerAngles = vec2(atan(forward.x,-forward.z),asin(forward.y));
     world = (modelMatrix * vec4(position,1.)).xyz;
     normalGlass = mat3(modelMatrix) * normal;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -19,7 +36,7 @@ const vertexShader = /* glsl */ `
 `
 
 const fragmentShader = /* glsl */ `
-  varying vec2 vUv;
+  varying vec2 vUv, windowPoint, centerAngles;
   varying vec3 world, normalGlass;
   uniform sampler2D stars;
   uniform sampler2D surface;
@@ -28,9 +45,14 @@ const fragmentShader = /* glsl */ `
   uniform samplerCube cabin;
   uniform float t;
   uniform float flares;
+  uniform vec3 attitude;
+  uniform vec2 approach;
   uniform sampler2D bow;
   const float PI = 3.14159265;
+  #define BRIDGE_TRANSIT
   ${celestial}
+  ${driveField}
+  ${voyage}
 
   // Tilt the polar axis into the image so we can watch weather systems
   // move across the ocean instead of looking straight down at the pole.
@@ -47,7 +69,7 @@ const fragmentShader = /* glsl */ `
     vec3 cities = texture2D(night, uv).rgb;
     float sea = smoothstep(0.04, 0.23, albedo.b - albedo.r);
     float cover = texture2D(clouds, wind).r;
-    float fine = texture2D(clouds, wind * vec2(3.4,2.6) - vec2(.23,.97)).r;
+    float fine = texture2D(clouds, wind * vec2(3.4,2.6) - vec2(.23+t*.00019,.97)).r;
     float detail = texture2D(clouds, vec2(11.*wind.x, .47+.27*sin(wind.y*39.))).r;
     float shadow = texture2D(clouds, wind + vec2(-0.00085, 0.00165)).r;
     float density = clamp(cover * (.87 + fine*.65 + detail*.43) + fine*.11, 0., 1.);
@@ -67,6 +89,7 @@ const fragmentShader = /* glsl */ `
     // A warm light map comes through the thin high cloud on the night side.
     vec3 lamps = max(vec3(0.), cities - vec3(.05,.05,.10)) * vec3(1.88,1.41,.75);
     color += lamps * (1. - daylight) * (1. -.85*density);
+    color+=vec3(.45,.58,.87)*weather(n.xy+vec2(.36,-.74),t)*cover*(1.-daylight);
     float airMass = pow(1. - n.z, 4.);
     color = mix(color, vec3(0.20, 0.54, 0.98)*(.18+.82*daylight), airMass*.9);
     color += vec3(.018, .052, .126) * (daylight+.39);
@@ -132,7 +155,10 @@ const fragmentShader = /* glsl */ `
     float windows = stripe(fract(sect*2. + .5)-.5,.28) * stripe(radial-48.,.48);
     plating += bay*windows*vec3(.5,.73,.95);
     // Bright silver reflection on the curved paint, and deck running lights.
-    float spec = exp(-16.*abs(ray.x+.086+a*.24+.022*(noise-.5)));
+    float glintX = destination<.5 ? -.086 : destination<1.5 ? -.29 : destination<2.5 ? .156 :
+                  destination<3.5 ? -.172 : destination<4.5 ? .048 : destination<5.5 ? -.113 : .122;
+    glintX=(glintX-heading*.86)*(1.-flight.x);
+    float spec = exp(-16.*abs(ray.x-glintX+a*.24+.022*(noise-.5)));
     spec *= (.08+.89*smoothstep(10.,60.,radial))*(.6+.4*noise);
     float inset = stripe(radial-25.,1.42)*stripe(fract(sect*.0625)-.5,.25);
     float lip = stripe(radial-26.34,.14)*stripe(fract(sect*.0625)-.5,.25);
@@ -140,8 +166,10 @@ const fragmentShader = /* glsl */ `
     plating += lip*vec3(.44,.52,.6);
     plating += inset*stripe(fract(sect*1.5)-.5,.34)*stripe(radial-25.6,.24)*vec3(.62,.84,1.);
     plating *= .42+.59*smoothstep(14.,70.,radial);
-    plating += (.83+.17*noise)*vec3(1.,.92,.81)*spec;
-    plating += vec3(.07,.11,.17)*exp(-6.*abs(ray.x+.086));
+    vec3 highlight=mix(vec3(1.,.92,.81),vec3(.51,.81,1.),flight.x);
+    if(destination>.5)highlight=mix(vec3(.42)+spill*2.,highlight,flight.x);
+    plating += (.83+.17*noise)*highlight*spec;
+    plating += vec3(.07,.11,.17)*exp(-6.*abs(ray.x-glintX));
     plating += vec3(.35,.74,1.) * stripe(abs(a)-.031,.002)*stripe(fract(layer*.25)-.5,.09);
     // Inlaid running strips and the breaks between the detachable rim panels.
     float grating=stripe(radial-55.,2.1)*stripe(fract(sect*.125)-.50,.15);
@@ -172,6 +200,7 @@ const fragmentShader = /* glsl */ `
     plating=mix(plating,vec3(.71,.47,.209)*(.65+.32*smoothstep(13.,49.,radial)),brass*.78*protect);
 
     float hull = 1.-smoothstep(69.65,70.,radial);
+    plating+=spill*(.09+.35*smoothstep(10.,72.,radial)+.32*spec);
     vec3 col = mix(sky,plating,hull);
     vec3 lamp = normalize(vec3(0.,-8.31,-68.8)-cameraPosition);
     vec2 d = (ray.xy-lamp.xy)*vec2(.74,1.);
@@ -192,15 +221,25 @@ const fragmentShader = /* glsl */ `
     vec3 reflections = textureLod(cabin,dir,1.2).rgb;
     vec3 secondary = textureLod(cabin,dir+vec3(.036,-.065,0.),2.25).rgb;
     float edge = min(vUv.y, min(1.-vUv.y, min(vUv.x,1.-vUv.x)*2.98));
-    float fr = pow(1.-abs(dot(ray,N)),3.);
-    float coat = .117+.38*fr+.079*exp(-edge*12.);
+    float fr = pow(max(0.,1.-abs(dot(ray,N))),3.);
+    float coat = .073+.34*fr+.079*exp(-edge*12.);
     return (reflections+.3*secondary)*vec3(.75,.89,1.)*coat+
       vec3(.11,.31,.39)*exp(-max(0.,edge-.018)*70.);
   }
 
   void main() {
     vec3 ray = normalize(world - cameraPosition);
-    vec2 angle = vec2(atan(ray.x,-ray.z),asin(ray.y));
+    vec2 local = vec2(atan(ray.x,-ray.z),asin(ray.y));
+    // Preserve parallax in the background. Roll, approach and streaks
+    // radiate from the same point on the pane as the warp tunnel.
+    vec2 fromBow = turn(attitude.z)*(local-centerAngles);
+    vec2 angle = centerAngles + fromBow*(1.+.46*approach.y)
+                 + attitude.xy + vec2(heading,.079*abs(heading));
+    // The u coordinate spans the full width even on a cropped portrait view.
+    float px=2.*length(vec2(dFdx(vUv.x),dFdy(vUv.x)));
+    starAxis=mat2(.89,-.456,.456,.89)*fromBow;
+    stretching=calm>.5?0.:smoothstep(.28,1.58,driveTime)*(1.-smoothstep(1.6,2.35,driveTime))*flight.y;
+    stretching+=.96*approach.x;
     vec2 p = angle * 3.48;
     float radius = 1.82;
     vec2 center = vec2(.511, .106 + .014*sin(t*.037) - radius);
@@ -213,29 +252,55 @@ const fragmentShader = /* glsl */ `
 
     vec3 color=vec3(0.);
     // Below the steepest possible rim, the opaque bow replaces the sky.
-    if(ray.y > -.27) {
-      if (altitude < 0.) color = earth(n, daylight);
+    if(ray.y > -.27 && flight.x<1.) {
+      if(destination>.5) color=newSystem(angle);
       else {
-        vec2 skyUv = angle * vec2(.92, 2.34) + vec2(.505,.61) + vec2(.012*sin(t*.019), .009*cos(t*.024));
-        vec2 margin = abs(skyUv-.5);
-        float band = 1.-smoothstep(.38,.50,max(margin.x, margin.y));
-        vec3 dust = texture2D(stars,skyUv).rgb;
-        // Outside the central dust lane retain only bright point stars.
-        color = mix(vec3(.023,.041,.085)+
-          max(dust-textureLod(stars,skyUv,3.8).rgb-.082,vec3(0.))*.68,dust,band);
-        color = color*.79+starlight(angle)*.77;
-        color = luna((angle-vec2(.364,.067))/.023, normalize(vec3(-.89,.235,-.37)),color);
-      }
+        if (altitude < 0.) color = earth(n, daylight);
+        else {
+          vec2 skyUv = angle * vec2(.92, 2.34) + vec2(.505,.61) + vec2(.014*sin(t*.057), .011*cos(t*.048));
+          vec2 margin = abs(skyUv-.5);
+          float band = 1.-smoothstep(.38,.50,max(margin.x, margin.y));
+          vec3 dust = texture2D(stars,skyUv).rgb;
+          // Outside the central dust lane retain only bright point stars.
+          color = mix(vec3(.023,.041,.085)+
+            max(dust-textureLod(stars,skyUv,3.8).rgb-.082,vec3(0.))*.68,dust,band);
+          color = color*.79+starlight(angle)*.77;
+          color = luna((angle-vec2(.364,.067))/.023, normalize(vec3(-.89,.235,-.37)),color);
+        }
 
-      float outer = max(altitude, 0.);
-      float inner = max(-altitude, 0.);
-      float solar = .26 + .74*daylight;
-      color += vec3(.051, .145, .33) * exp(-outer*21.-inner*24.) * solar;
-      color += vec3(.061, .362, .87) * exp(-outer*135.-inner*169.) * solar;
-      color += vec3(.58, .87, 1.) * exp(-abs(altitude)*516.) * solar;
+        float outer = max(altitude, 0.);
+        float inner = max(-altitude, 0.);
+        float solar = .26 + .74*daylight;
+        color += vec3(.051, .145, .33) * exp(-outer*21.-inner*24.) * solar;
+        color += vec3(.061, .362, .87) * exp(-outer*135.-inner*169.) * solar;
+        color += vec3(.58, .87, 1.) * exp(-abs(altitude)*516.) * solar;
+      }
+    }
+    // The sky and hull use display values upstream of the shared EOTF.
+    // Map linear field radiance once, before the hull and glazing occlude it.
+    float weight=flight.y*smoothstep(.35,1.17,driveTime)*(1.-smoothstep(.08,.43,driveTime-exitTime));
+    if(weight>0. && ray.y>-.27){
+      vec3 radiance;
+      if(calm>.5){
+        radiance=slip(windowPoint,.78+.042*driveTime);
+        weight=flight.x;
+      }else{
+        vec3 linear=sRGBTransferEOTF(vec4(clamp(color,0.,1.),1.)).rgb;
+        vec3 orbit=-log(max(vec3(.0001),1.-linear))/1.42;
+        radiance=driveField(windowPoint,driveTime,px,orbit);
+      }
+      vec3 mapped=1.-exp(-max(vec3(0.),radiance)*1.42);
+      color=mix(color,sRGBTransferOETF(vec4(mapped,1.)).rgb,weight);
+    }
+    // Close particles coast past the glass faster than distant bodies.
+    // Use the integral of the same speed, never frame increments.
+    if(approach.x>0. && ray.y>-.27 && flight.x<1.) {
+      float speed=approach.x;
+      vec3 tracks=stellar(windowPoint,7.1-1.13*approach.y,1.14*speed,.52,px);
+      color+=vec3(.65,.81,1.)*(1.-exp(-tracks))*.67*speed*(1.-flight.x);
     }
     color = saucer(color,ray);
-    color += sunrise(p - sun, altitude);
+    if(destination<.5 && flight.x<1.) color += sunrise(p - sun, altitude)*(1.-flight.x);
     color = color*vec3(.956,.987,1.) + glazing(ray);
     // Convert the shaded glass to the linear post-process target.
     gl_FragColor = sRGBTransferEOTF(vec4(clamp(color, 0., 1.),1.));
@@ -243,6 +308,24 @@ const fragmentShader = /* glsl */ `
   }
 `
 
+// Four independent bytes per texel, sampled as linear noise at all scales.
+function makeGrain() {
+  let state = 348721
+  const bytes = new Uint8Array(256 * 256 * 4)
+  for (let i = 0; i < bytes.length; i++) {
+    state ^= state << 13
+    state ^= state >>> 17
+    state ^= state << 5
+    bytes[i] = state >>> 24
+  }
+  const texture = new THREE.DataTexture(bytes, 256, 256, THREE.RGBAFormat, THREE.UnsignedByteType)
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+  texture.minFilter = THREE.LinearMipmapLinearFilter
+  texture.magFilter = THREE.LinearFilter
+  texture.generateMipmaps = true
+  texture.needsUpdate = true
+  return texture
+}
 export function makeSpace(width, height) {
   const loader = new THREE.TextureLoader()
   const map = (url) => {
@@ -257,6 +340,17 @@ export function makeSpace(width, height) {
   const material = new THREE.ShaderMaterial({
     uniforms: {
       bow,
+      flight,
+      heading,
+      attitude,
+      approach,
+      driveTime,
+      exitTime,
+      paneSize: { value: new THREE.Vector2(width, height) },
+      uGrain: { value: makeGrain() },
+      destination,
+      calm,
+      spill,
       stars: map('./space/galaxy.webp'),
       milkyWay: map('./space/4k_stars_milky_way.webp'),
       moon: map('./space/moon.webp'),
@@ -278,7 +372,36 @@ export function makeSpace(width, height) {
   return mesh
 }
 
-export function updateSpace(timeSeconds, flaresEnabled = true) {
+const tint = [
+  [0, 0, 0],
+  [0.14, 0.065, 0.019],
+  [0, 0.108, 0.121],
+  [0.19, 0.046, 0.01],
+  [0.18, 0.085, 0.034],
+  [0.091, 0.052, 0.17],
+  [0.018, 0.117, 0.173],
+]
+export function updateSpace(timeSeconds, flaresEnabled = true, state = { system: 0 }, sky = null) {
+  const { system, field = 0, visibility = 0, light = 0, charge = 0, reduced = false } = state
+  heading.value = state.heading || 0
+  if (sky) attitude.value.copy(sky)
+  else attitude.value.setScalar(0)
+  approach.value.set(state.approach?.speed || 0, state.approach?.distance || 0)
+  driveTime.value = state.driveTime ?? -1
+  exitTime.value = 6.82 + (state.extra || 0)
+  destination.value = system
+  calm.value = Number(reduced)
+  flight.value.set(field, visibility, light, charge)
+  spill.value.fromArray(tint[system]).multiplyScalar((1 - field) * Math.exp(-Math.abs(heading.value)))
+  const swell = reduced
+    ? 0
+    : 0.077 * Math.sin((driveTime.value - 2.36) * 1.89) + 0.039 * Math.sin((driveTime.value - 2.36) * 7.31)
+  const blue =
+    ((0.38 + swell) * field + 0.064 * charge + 0.1 * Math.max(0, state.stretch || 0) + 1.68 * light) *
+    (reduced ? 0.51 : 1)
+  spill.value.x += blue * 0.54
+  spill.value.y += blue * 0.85
+  spill.value.z += blue
   optics.value = flaresEnabled ? 1 : 0
   time.value = timeSeconds
 }

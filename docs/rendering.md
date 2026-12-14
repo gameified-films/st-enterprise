@@ -1,10 +1,26 @@
-# Rendering First Light
+# Recording First Light and rebuilding the game audio
 
-The following steps rebuild the movies from the models and cameras in `cinematic/`. They require Chromium, the dependencies installed by `npm ci`, Python 3 with NumPy and SciPy, a locally licensed album recording, and FFmpeg with libx264 and AAC. Run the commands in the project directory. Set `CHROMIUM_PATH` if Chromium is installed outside `/usr/bin/chromium`.
+The videos in the gallery are recordings of this game. The opening uses the ship model, bridge geometry and timed camera paths in `cinematic/`. No footage from the movie is spliced into the game recordings.
 
-### Widescreen movies and browser opening
+### Sound package
 
-The first pair of shots makes the 28-second original at 1920 × 864 and 24 fps. The next two add 14 seconds. Assembly preserves the original video frames and replaces the short soundtrack with the extended mix.
+The ten stereo WAVs in `public/sound/v03/` are generated for this project. `src/drive-audio.js` schedules them alongside the procedural lift and seat sounds. To regenerate the sound effects with NumPy 2.0.2 and SciPy 1.13.1, use a separate output directory.
+
+```sh
+python3 scripts/drive/bridge03.py renders/sound
+python3 scripts/drive/hull04.py renders/sound
+node tests/drive-audio.mjs
+```
+
+Compare the ten matching filenames with the runtime files. Keep the intermediate stems and listening tests in `renders/`. The entrance music cue in `public/arrival.m4a` is separate from these synthesized sounds. The audio credits are in [public/sound/CREDITS.txt](../public/sound/CREDITS.txt).
+
+### Capture requirements
+
+The following steps rebuild the opening. They require Chromium, the dependencies installed by `npm ci`, Python 3 with NumPy and SciPy, a locally licensed album recording, and FFmpeg with libx264 and AAC. Run the commands in the project directory. Set `CHROMIUM_PATH` if Chromium is installed outside `/usr/bin/chromium`.
+
+### Widescreen recording and browser opening
+
+The first pair of camera passes covers the approach and bridge at 1920 × 864 and 24 fps. The return pan and fly-through complete the 42-second recording.
 
 ```sh
 album="/path/to/Enterprising Young Men.mp3"
@@ -42,9 +58,9 @@ The exterior uses 8192 × 4096 Earth and Milky Way textures and a 2048 × 1024 M
 
 Opening the doors in the walkthrough plays the local recording from 1:30.90 to 1:44 once with a 200 ms fade-in. The final 3.6 seconds fade smoothly into the ship ambience. Save this excerpt locally in `public/arrival.m4a`.
 
-The opening uses an excerpt of Michael Giacchino’s “Enterprising Young Men” from the 2009 *Star Trek* soundtrack. The local album recording provides all the music. The local film clip provides timing only. Neither source MP3 is included in this package.
+The opening uses an excerpt of Michael Giacchino’s “Enterprising Young Men” from the 2009 *Star Trek* soundtrack. The local album recording provides all the music. A separate audio reference was used to check timing. Both source MP3s stay outside Git.
 
-The edit starts around 33.74 seconds into the album track. A pitch-preserving tempo adjustment and five crossfades align the instrumental with the first 28 seconds of the reference. The door panels move from 16.83 to 17.89 seconds, halfway open on the 17.36-second accent. The extended score repeats two beats at 32.27 seconds and uses the last drum hit from the same album track for the bow reveal. The nacelle hum, indicator chime, door motors, stops, cabin ambience and glass crossing are synthesized separately. To check the encoded music against the clip that starts at 0:36, run `python3 cinematic/verify-sync.py "/path/to/clip.mp3" public/opening.mp4`. This measures the 39 seconds shared by the clip and the extended film. Pass `--seconds 28` to check a short cut.
+The edit starts around 33.74 seconds into the album track. A pitch-preserving tempo adjustment and five crossfades align the instrumental with the first 28 seconds of the reference. The door panels move from 16.83 to 17.89 seconds, halfway open on the 17.36-second accent. The extended score repeats two beats at 32.27 seconds and uses the last drum hit from the same album track for the bow reveal. The nacelle hum, indicator chime, door motors, stops, cabin ambience and glass crossing are synthesized separately. To check the encoded music against the audio reference starting at 0:36, run `python3 cinematic/verify-sync.py "/path/to/clip.mp3" public/opening.mp4`. This measures the 39 seconds shared by the reference and the game recording.
 
 ### Additional artwork
 

@@ -1,0 +1,400 @@
+#course {
+  position: absolute;
+  bottom: calc(var(--bottom) + 62px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(610px, calc(100% - 32px));
+  padding: 10px 12px 12px;
+  color: #edf7ff;
+  border: 1px solid #a5d8fa5c;
+  background: linear-gradient(114deg, #091a2bf5, #091421ed 65%, #10283af5);
+  box-shadow:
+    inset 0 1px 0 #cff2ff19,
+    0 6px 22px #0005;
+  border-radius: 15px;
+  pointer-events: auto;
+  font-size: 14px;
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+}
+#course header {
+  justify-content: flex-start;
+  padding: 0 4px 9px;
+  gap: 8px;
+  color: #c4e9fd;
+  font-weight: 500;
+}
+#course header svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: #8cdfff;
+  stroke-width: 1.5;
+}
+#heading {
+  display: none;
+  margin-left: auto;
+  color: #a8d6ec;
+  font:
+    500 12px ui-monospace,
+    monospace;
+  letter-spacing: 0.06em;
+}
+.travelling #heading {
+  display: block;
+}
+#course header #orbit {
+  margin-left: auto;
+  font-size: 13px;
+  color: #a0b7cc;
+}
+#orbit b {
+  font-weight: 600;
+  color: white;
+}
+#course kbd {
+  min-width: 18px;
+  height: 19px;
+  margin: 0 0 0 3px;
+  font-size: 12px;
+}
+#setCourse,
+#transit,
+#destinations {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+#destinations {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.system {
+  border: 1px solid #91cde42b;
+  background: #273e514f;
+  justify-content: flex-start;
+  gap: 10px;
+  height: 55px;
+  padding: 0 10px;
+  text-align: left;
+  font-weight: 600;
+}
+.system small {
+  display: block;
+  margin-top: 3px;
+  color: #a7c0d4;
+  font-weight: 400;
+  font-size: 12px;
+}
+.system:enabled:hover {
+  background: #21425b;
+}
+.system[aria-pressed='true'] {
+  border-color: #6bd5ff;
+  background: #184567;
+  box-shadow: inset 0 0 12px #81cdff20;
+}
+.system[aria-pressed='true'] small {
+  color: #c3eaff;
+}
+.planet {
+  width: 25px;
+  height: 25px;
+  flex: none;
+  position: relative;
+  border-radius: 50%;
+  transform: rotate(-22deg);
+  background:
+    radial-gradient(circle at 26% 17%, #ffffff91, transparent 29%, #032040a1 72%, #061021 99%),
+    repeating-linear-gradient(0deg, transparent 0 2px, #deefff55 3px, transparent 4px 5px), var(--planet);
+  box-shadow:
+    inset 1px 1px 1px #ecf9ff9e,
+    0 0 9px color-mix(in srgb, var(--planet) 23%, transparent);
+}
+[data-system='1'] .planet:after {
+  content: '';
+  position: absolute;
+  inset: 8px -6px;
+  border: 2px solid #eacfb0cc;
+  border-radius: 50%;
+  border-top-color: transparent;
+}
+[data-system='3'] .planet {
+  width: 21px;
+  height: 21px;
+  margin-right: 4px;
+}
+[data-system='3'] .planet:after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  bottom: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffeac1;
+  box-shadow: 0 0 7px #ffb157;
+}
+#engage,
+#abort {
+  gap: 5px;
+  min-height: 55px;
+  border: 1px solid #9bdaef8f;
+  background: #d8f3ff;
+  color: #0a2638;
+  padding: 0 14px;
+  font-weight: 650;
+}
+#engage kbd {
+  color: inherit;
+  border-color: #1e527061;
+}
+#engage:enabled:hover {
+  background: white;
+}
+#engage:disabled,
+#abort:disabled {
+  cursor: default;
+  background: #25405780;
+  border-color: #8cb6d02e;
+  color: #a2bacc;
+}
+#course button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#interface:has(.sheet:not([hidden])) #course,
+.travelling #orbit,
+.travelling #plotKeys {
+  display: none;
+}
+#transit #track {
+  flex: 1;
+  height: 3px;
+  background: #53779280;
+  position: relative;
+}
+#progress {
+  display: block;
+  transform-origin: 0 0;
+  height: 100%;
+  background: #9ce4ff;
+  box-shadow: 0 0 8px #67deff;
+}
+#abort {
+  background: #153147;
+  color: #ebf8ff;
+  font-weight: 500;
+  padding: 0 12px;
+  min-height: 40px;
+}
+#abort:hover:enabled {
+  background: #214662;
+}
+@media (pointer: coarse) {
+  #course kbd {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  #course {
+    padding: 9px;
+  }
+  #setCourse,
+  .system,
+  #destinations {
+    gap: 5px;
+  }
+  .system {
+    padding: 0 6px;
+  }
+  .planet {
+    width: 20px;
+    height: 20px;
+  }
+  #engage {
+    padding: 0 9px;
+  }
+  #interface.captain #seat.occupied {
+    left: max(12px, env(safe-area-inset-left));
+    bottom: var(--bottom);
+    transform: none;
+  }
+  .captain #seat :is(.divider, #station) {
+    display: none;
+  }
+}
+@media (max-width: 570px) {
+  #course {
+    width: calc(100% - 24px);
+    bottom: calc(var(--bottom) + 61px);
+    font-size: 13px;
+  }
+  #course header {
+    gap: 5px;
+  }
+  #course header #orbit {
+    font-size: 12px;
+  }
+  #setCourse {
+    display: block;
+  }
+  .system {
+    justify-content: center;
+    min-height: 48px;
+  }
+  #engage {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 7px;
+  }
+  #transit {
+    gap: 8px;
+  }
+  .captain #seat {
+    padding: 0 9px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .captain #dock button {
+    min-width: 39px;
+    padding: 4px;
+  }
+  .captain #viewpoints {
+    font-size: 0;
+    gap: 0;
+  }
+  .captain #viewpoints svg + svg {
+    display: none;
+  }
+  .captain #tray {
+    right: 12px;
+  }
+}
+@media (max-width: 422px) {
+  .planet {
+    display: none;
+  }
+  .system {
+    text-align: center;
+  }
+  #course #plotKeys {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  #interface.captain #seat.occupied {
+    padding: 0 7px;
+  }
+  #interface.captain #seat svg {
+    display: none;
+  }
+  .captain #dock button {
+    min-width: 34px;
+  }
+}
+@media (max-height: 500px) and (min-width: 455px) {
+  #setCourse {
+    display: flex;
+  }
+  #engage {
+    width: auto;
+    margin: 0;
+  }
+  #course .planet {
+    display: none;
+  }
+  #course .system {
+    text-align: center;
+    justify-content: center;
+  }
+  #course {
+    bottom: calc(var(--bottom) + 54px);
+    padding: 6px 8px;
+  }
+  #course header {
+    padding-bottom: 4px;
+  }
+  .system,
+  #engage {
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-height: 370px) {
+  #interface.captain #course {
+    bottom: calc(var(--bottom) + 57px);
+    padding: 5px 7px;
+  }
+  #interface.captain #course header {
+    padding-bottom: 3px;
+  }
+  #interface.captain #setCourse {
+    display: flex;
+  }
+  #interface.captain #engage {
+    width: auto;
+    margin: 0;
+  }
+  #course .system small,
+  #course .planet,
+  #course kbd {
+    display: none;
+  }
+  #course .system,
+  #course #engage {
+    height: 42px;
+    min-height: 42px;
+    text-align: center;
+    justify-content: center;
+  }
+}
+
+/* Leave the helm in view. Only actions available in flight occupy the dock. */
+.travelling #dock :disabled,
+.travelling #dock .divider {
+  display: none;
+}
+#interface.travelling #course {
+  width: min(424px, calc(100% - 24px));
+  padding: 9px 13px;
+}
+#interface.travelling #course:has(#abort:not([hidden])) {
+  padding-right: 120px;
+}
+#interface.travelling #course header {
+  padding: 0 0 5px;
+}
+#transit {
+  padding-left: 0;
+  gap: 9px;
+  min-height: 19px;
+  font-size: 13px;
+}
+#abort {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 42px;
+}
+@media (pointer: coarse), (max-width: 570px), (max-height: 370px) {
+  #interface.travelling #course:has(#abort:not([hidden])) {
+    padding-right: 91px;
+  }
+}
+.captain.travelling #seat :is(.divider, #station) {
+  display: none;
+}
+@media (min-width: 920px) {
+  #interface.travelling #course {
+    --inset: max(14px, env(safe-area-inset-left));
+    --reserve: calc(256px + max(26px, env(safe-area-inset-right)));
+    width: min(424px, calc(100% - var(--inset) - var(--reserve)));
+    left: max(var(--inset), min(50% - 212px, 100% - var(--reserve) - 424px));
+    bottom: var(--bottom);
+    transform: none;
+  }
+}
