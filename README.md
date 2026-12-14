@@ -19,7 +19,11 @@ Open [localhost:3000](http://localhost:3000) and choose **Enter bridge**. Press 
 
 ## Edit the experience
 
-Read the public agent guide [on the site](https://star-trek-enterprise.mensajay.chatgpt.site/AGENTS.md) or [in this repository](AGENTS.md) for the code map, local media setup and tests.
+Point Astra or another coding agent to the [live site](https://star-trek-enterprise.mensajay.chatgpt.site/), its [agent index](https://star-trek-enterprise.mensajay.chatgpt.site/llms.txt) or [AGENTS.md](AGENTS.md). The guide covers forking, setup without film files, scene examples, tests and credit.
+
+Example request
+
+> Read the contributor guide, help me start a fork and make a sunset version of the forward view. Keep the bridge geometry and controls intact. Show me the result from the captain’s chair and explain how to contribute the change back.
 
 ## Contributing
 

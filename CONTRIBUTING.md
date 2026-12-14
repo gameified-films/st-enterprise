@@ -1,6 +1,6 @@
 # Contributing to Star Trek Enterprise
 
-Please credit [gameified-films](https://github.com/gameified-films/st-enterprise) and link to this repository when discussing the project.
+Please credit [gameified-films](https://github.com/gameified-films/st-enterprise) and link to this repository when sharing your version. See the [agent guide](AGENTS.md) for example credit, scene ideas and setup. A pull request lets the maintainer review a change for inclusion in the original game.
 
 1. Fork [gameified-films/st-enterprise](https://github.com/gameified-films/st-enterprise) on GitHub, clone your fork and open the project folder.
 2. Start from the current upstream `main`. For a new clone, run the commands below.
