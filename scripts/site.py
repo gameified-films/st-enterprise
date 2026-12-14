@@ -9,6 +9,27 @@ out = Path("build")
 if out.exists():
     raise SystemExit("Choose an empty destination by moving the previous build/ aside first.")
 source = (base / "index.html").read_text()
+guide = Path("AGENTS.md")
+if not guide.read_text().startswith("# Star Trek Enterprise contributor guide\n"):
+    raise SystemExit("Expected the public Star Trek Enterprise contributor guide.")
+def link_guides(html):
+    links = """<link rel="help" type="text/markdown" href="/AGENTS.md" title="Fork and edit the bridge" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent index" />
+    <link rel="external" href="https://github.com/gameified-films/st-enterprise" title="Editable source on GitHub" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "Star Trek Enterprise",
+        "author": {"@type": "Organization", "name": "gameified-films"},
+        "programmingLanguage": "JavaScript",
+        "codeRepository": "https://github.com/gameified-films/st-enterprise",
+        "subjectOf": {"@type": "TechArticle", "url": "https://star-trek-enterprise.mensajay.chatgpt.site/AGENTS.md"}
+      }
+    </script>"""
+    return html.replace("</head>", links + "\n  </head>")
+
+source = link_guides(source)
 module, = (base / "assets").glob("index-*.js")
 code = module.read_text()
 # The hosted player supplies the video URL, including Safari blob playback.
@@ -35,7 +56,7 @@ source=source.replace('<div id="titleCard">','''<div id="titleCard">
          Films &amp; downloads
         </button>''')
 source=source.replace('Enter bridge <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>', 'Enter bridge')
-source=source.replace('<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>', '<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>\n              <p><a href="/films/">Watch and download First Light</a></p>')
+source=source.replace('<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>', '<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>\n              <p><a href="/films/">Watch and download First Light</a></p>\n              <p><a href="/AGENTS.md" target="_blank" rel="noopener">Fork and edit the bridge (AGENTS.md)</a> · <a href="https://github.com/gameified-films/st-enterprise" target="_blank" rel="noopener">GitHub source</a></p>')
 source=source.replace('<script type="module" crossorigin', '<script src="./assets/playback.js"></script>\n    <script type="module" crossorigin')
 source=source.replace('  </body>', '''    <script>
       const player = document.getElementById('film')
@@ -53,7 +74,8 @@ source=source.replace('  </body>', '''    <script>
 source=source.replace('src="./assets/bridge.js"','src="./assets/bridge.js?v=8"')
 
 copies = {
-    Path("site/films/index.html"): "films/index.html",
+    guide: "AGENTS.md",
+    Path("site/llms.txt"): "llms.txt",
     Path("site/playback.js"): "assets/playback.js",
 }
 for name in ["bridge.webp", "departure.webp", "THREE-LICENSE.txt", "space/CREDITS.txt"]:
@@ -74,3 +96,4 @@ for path, relative in copies.items():
     copyfile(path, target)
 (out / "assets/bridge.js").write_text(code)
 (out / "index.html").write_text(source)
+(out / "films/index.html").write_text(link_guides(Path("site/films/index.html").read_text()))
