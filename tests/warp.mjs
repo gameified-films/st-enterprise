@@ -1,6 +1,7 @@
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import assert from 'node:assert/strict'
+import { approachFor } from '../src/approach.js'
 import {
   flightFrame,
   transitDelay,
@@ -108,6 +109,10 @@ const lengths = new Set()
 for (const from of systems.keys()) {
   for (const to of systems.keys()) {
     if (from === to) continue
+    const visits = [0, 1, 2].map((visit) => approachFor(from, to, visit))
+    assert.equal(new Set(visits.map((v) => v.pitch)).size, 3)
+    assert(visits.every(({ yaw, pitch }) => Math.abs(yaw) < 0.32 && pitch > -0.03 && pitch < 0.11))
+    assert.equal(visits.filter((v) => v.cloud).length, to === 0 ? 0 : 1)
     const extra = transitDelay(from, to)
     assert.equal(extra, transitDelay(to, from))
     lengths.add(extra)
@@ -152,6 +157,21 @@ try {
     const disabled = (sel) => page.isDisabled(sel)
     const state = () =>
       page.evaluate(() => ({ captain: tour.warp.active, run: tour.warp.running, ...tour.warp.frame }))
+    const zoomCheck = async (reset) => {
+      const pose = () =>
+        page.evaluate(() => {
+          const { camera, warp } = tour
+          return [camera.fov, ...camera.position.toArray(), ...camera.quaternion.toArray(), warp.active, warp.running]
+        })
+      const initial = await pose()
+      await key('=')
+      assert.equal(await page.textContent('#notice'), '0 · Reset zoom')
+      assert((await pose())[0] < initial[0])
+      await key(reset)
+      assert.deepEqual(await pose(), initial)
+      assert.equal(await page.textContent('#notice'), 'Default zoom')
+    }
+    const destination = () => page.evaluate(() => tour.warp.destination)
     const step = (dt) =>
       page.evaluate((dt) => {
         tour.warp.advance(dt)
@@ -190,6 +210,7 @@ try {
       }, quick)
       assert.equal(e, 0)
     }
+    if (!touch) await zoomCheck('0')
     if (touch) {
       await click('#viewpoints')
       await click('#locations button:nth-child(2)')
@@ -241,8 +262,11 @@ try {
     )
     assert(!(await disabled('#engage')))
     assert(!(await state()).run)
+    assert.equal(await destination(), 1)
+    if (!touch) await zoomCheck('Numpad0')
     if (touch) await click(system(1))
     else await key('x')
+    assert.equal(await destination(), null)
     assert(await disabled('#engage'))
     await key(']')
     assert(!(await disabled('#engage')))
@@ -287,6 +311,14 @@ try {
       await rise()
       await step(when)
       await draw(when > impulse)
+      assert.equal(await destination(), 2)
+      assert(await page.evaluate(() => tour.room.effects.hud.getObjectByName('Course hologram').visible))
+      if (!touch && when > impulse) {
+        await zoomCheck('0')
+        await key('g')
+        assert(!(await page.evaluate(() => tour.room.effects.hud.visible)))
+        await key('g')
+      }
       for (const keyName of ['x', ']', 'j']) await key(keyName)
       assert.equal((await state()).phase, when > impulse ? 'At warp' : 'Aligning')
       await key('2')
@@ -304,6 +336,7 @@ try {
       await key('x')
       await key('j')
       assert.equal((await state()).phase, 'Disengaging')
+      assert.equal(await destination(), null)
       await rise()
       await step(recovery(when) + 0.01)
       assert.deepEqual(await state(), { captain: false, run: false, system: 0, bearing: 84 })
@@ -402,7 +435,10 @@ try {
       await key('e')
       const seated = await page.evaluate(() => tour.nav.seated?.name)
       assert(seated && seated !== 'Captain’s chair')
+      const incoming = await page.evaluate(() => tour.warp.view)
       await step(duration - drop)
+      assert.deepEqual(await page.evaluate(() => tour.warp.view), incoming)
+      assert.equal(await destination(), target)
       assert.equal(await page.evaluate(() => tour.nav.seated?.name), seated)
       assert.deepEqual(await state(), {
         captain: false,
@@ -416,6 +452,9 @@ try {
       assert(await disabled('#engage'))
       assert(!(await disabled('#seat')))
       if (!touch) await draw()
+      await step(4)
+      assert.equal(await destination(), null)
+      assert.deepEqual(await page.evaluate(() => tour.warp.view), incoming)
     }
     console.log('All orbits, free movement, command restrictions, pause, resume, mute and return passed')
     await key(']')

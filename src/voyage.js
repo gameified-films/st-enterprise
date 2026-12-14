@@ -160,6 +160,30 @@ export const voyage = /* glsl */ `
     bg+=vec3(.08,.7,1.)*exp(-abs(length(x)-1.)*54.)*(.44+.16*pulse)*smoothstep(-.4,.82,x.x);
     return bg;
   }
+  // On a cloud crossing the ship is inside the nearer dust and ice.
+  // Broad drifting shadows and sunlit edges pass in front of the distant lights.
+  vec3 cloudBank(vec2 a, vec3 sky) {
+    vec2 q=turn(.7*destination)*a*vec2(2.7,4.2)+vec2(destination*3.7,1.);
+    float clock=calm>.5?0.:t;
+    vec2 wind=clock*vec2(.009,-.006);
+    vec2 flow=fog(q+wind).gb-.5;
+    vec4 base=fog(2.27*q+flow*1.34+wind);
+    vec4 puff=fog(5.73*q+2.2*base.xy-wind*1.3);
+    vec4 silk=fog(13.3*q+1.67*puff.zw+wind*1.5);
+    vec4 fine=fog(37.*q+2.*silk.gr-wind*2.);
+    float mass=base.r*.44+puff.g*.27+silk.g*.17+fine.g*.12+.24*flow.y;
+    float density=smoothstep(.29,.8,mass);
+    float lit=pow(max(0.,1.-abs(mass-.61)*2.7),3.)*(.36+.74*base.w);
+    float filament=pow(max(0.,1.-abs(puff.b+.28*silk.a-.72)*2.),4.);
+    vec3 cold=destination<2.5?vec3(.09,.48,.69):vec3(.245,.17,.64);
+    vec3 hot=destination<2.5?vec3(.29,.92,.93):vec3(1.,.39,.52);
+    float wave=.5+.5*sin(3.*q.y+q.x*1.4+.36*clock);
+    float scatter=lit*(.65+.3*silk.r)+density*(.2+.4*filament*wave);
+    vec3 gas=cold*(.32+.72*base.a)*density+mix(cold,hot,puff.y)*scatter*.73;
+    float shimmer=smoothstep(.87,1.,wave)*smoothstep(.56,.8,puff.w);
+    gas+=vec3(.32,.57,.75)*shimmer*(.25+.55*filament);
+    return sky*(1.-.64*density)+gas*.87;
+  }
   vec3 newSystem(vec2 a) {
     if(destination>5.5)return caelum(a);
     if(destination>4.5)return lyra(a);

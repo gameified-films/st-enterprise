@@ -71,7 +71,7 @@ source=source.replace('  </body>', '''    <script>
       }, () => { document.getElementById('mediaError').hidden = false })
     </script>
   </body>''')
-source=source.replace('src="./assets/bridge.js"','src="./assets/bridge.js?v=11"')
+source=source.replace('src="./assets/bridge.js"','src="./assets/bridge.js?v=12"')
 
 copies = {
     guide: "AGENTS.md",

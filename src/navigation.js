@@ -174,6 +174,7 @@ export function navigation(camera, canvas, room, ui, warp) {
   let yaw = 0,
     pitch = 0,
     scale = 60,
+    defaultScale = 60,
     current = 0,
     walking = false,
     seated = null,
@@ -233,7 +234,7 @@ export function navigation(camera, canvas, room, ui, warp) {
     camera.position.set(p.x, p.y, p.z)
     yaw = p.yaw
     pitch = p.pitch
-    scale = p.fov
+    scale = defaultScale = p.fov
     height = p.y
     projection()
     gaze()
@@ -259,7 +260,7 @@ export function navigation(camera, canvas, room, ui, warp) {
     constrain(camera.position, bounds)
     height = camera.position.y
     observed = false
-    scale = 64
+    scale = defaultScale = 64
     projection()
     ui.changed(-1)
     prompt()
@@ -276,7 +277,7 @@ export function navigation(camera, canvas, room, ui, warp) {
     current = -1
     pitch = s.type === 'wall' ? -0.146 : -0.29
     yaw = a
-    scale = 71
+    scale = defaultScale = 71
     camera.position.set(s.x, deckY(s.x, s.z) + 1.255, s.z)
     height = camera.position.y
     projection()
@@ -375,8 +376,12 @@ export function navigation(camera, canvas, room, ui, warp) {
   let centering = null
   function zoom(by) {
     centering = null
+    const wasDefault = scale === defaultScale
     scale = clamp(scale + by, 28, 86)
+    if (Math.abs(scale - defaultScale) < 0.001) scale = defaultScale
     projection()
+    if (wasDefault && scale !== defaultScale) ui.notice('0 · Reset zoom')
+    else if (!wasDefault && scale === defaultScale) ui.notice('Default zoom')
   }
 
   function turn(dx, dy, touch) {
@@ -608,6 +613,11 @@ export function navigation(camera, canvas, room, ui, warp) {
       return
     }
     if (!e.repeat && ui.shortcut(k)) return
+    if (k === 'Digit0' || k === 'Numpad0') {
+      e.preventDefault()
+      if (!e.repeat && scale !== defaultScale) zoom(defaultScale - scale)
+      return
+    }
     if (k === 'Equal' || k === 'Minus') {
       zoom(k === 'Equal' ? -3 : 3)
       e.preventDefault()
@@ -716,7 +726,7 @@ export function navigation(camera, canvas, room, ui, warp) {
     aperture = room.door(0)
     camera.position.set(0, 2.032, threshold + 2.04)
     pitch = -0.114
-    scale = 62
+    scale = defaultScale = 62
     height = camera.position.y
     walking = true
     current = -1

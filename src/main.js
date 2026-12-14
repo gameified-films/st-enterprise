@@ -7,7 +7,7 @@ import { threshold } from './layout.js'
 import { setupOpening } from './opening.js'
 import * as T from 'three'
 import { buildRoom } from './room.js'
-import { updateSpace } from './space.js'
+import { driveAxis, updateSpace } from './space.js'
 import { updatePanels } from './panels.js'
 import { audioPosition } from './sound.js'
 import { navigation } from './navigation.js'
@@ -62,11 +62,9 @@ function start() {
     } else requestAnimationFrame(frame)
   }
   const room = buildRoom(scene, !(inspection && new URLSearchParams(location.search).has('cinematic')))
-  const glass = room.room.getObjectByName('Forward observation glass')
-  const bow = new T.Vector3().setFromMatrixPosition(glass.matrixWorld)
-  const glassPoint = new T.Vector3()
+  const projectedAxis = new T.Vector3()
   const focus = new T.Vector2()
-  const cached = software ? flightPass(renderer, scene, camera, bow) : null
+  const cached = software ? flightPass(renderer, scene, camera, driveAxis) : null
   const cull = bridgeVisibility(room.room, room.effects.hud)
   const simplify = movementDetail(room.room, software)
   const ui = controls(room.effects)
@@ -87,16 +85,16 @@ function start() {
   const fore = new T.Vector3(),
     axial = new T.Matrix4(),
     projection = new T.Matrix4()
-  // Project the actual pane center, including deck scale and camera sway.
+  // Use the same projected point over the saucer as the drive field.
   // Blend to longitudinal strain when facing away, without projecting
   // points behind the eye or letting a distant offscreen focus cause a jump.
-  function paneFocus() {
-    glassPoint.copy(bow).applyMatrix4(camera.matrixWorldInverse)
-    if (glassPoint.z >= -0.01) return focus.set(0, 0)
-    glassPoint.applyMatrix4(camera.projectionMatrix)
-    const edge = Math.max(Math.abs(glassPoint.x), Math.abs(glassPoint.y))
+  function driveFocus() {
+    projectedAxis.copy(driveAxis).applyMatrix4(camera.matrixWorldInverse)
+    if (projectedAxis.z >= -0.01) return focus.set(0, 0)
+    projectedAxis.applyMatrix4(camera.projectionMatrix)
+    const edge = Math.max(Math.abs(projectedAxis.x), Math.abs(projectedAxis.y))
     const weight = 1 - T.MathUtils.smoothstep(edge, 1, 1.65)
-    return focus.set(glassPoint.x * 0.5 * weight, glassPoint.y * 0.5 * weight)
+    return focus.set(projectedAxis.x * 0.5 * weight, projectedAxis.y * 0.5 * weight)
   }
   function elongate(strain) {
     projection.copy(camera.projectionMatrix)
@@ -123,15 +121,15 @@ function start() {
       1,
     )
     camera.projectionMatrix.multiply(axial)
-    // Stretch the bridge around the pane, preserving the original location
+    // Stretch the bridge around the drive axis, preserving the original location
     // of its center. The depth cache uses the same off-axis projection.
     if (focus.lengthSq() > 0) {
-      const moved = glassPoint.copy(bow).project(camera)
+      const moved = projectedAxis.copy(driveAxis).project(camera)
       const edge = Math.max(Math.abs(moved.x), Math.abs(moved.y))
       const k = 1 - T.MathUtils.smoothstep(edge, 1, 1.38)
       camera.projectionMatrix.elements[8] += (moved.x - 2 * focus.x) * k
       camera.projectionMatrix.elements[9] += (moved.y - 2 * focus.y) * k
-      paneFocus()
+      driveFocus()
     }
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
   }
@@ -172,16 +170,17 @@ function start() {
       camera.updateProjectionMatrix()
     }
     if (stretch) {
-      paneFocus()
+      driveFocus()
       elongate(0.435 * stretch)
     }
     nav.observe(camera, stretch, fore, focus)
     room.effects.hud.material.setSystem(warp.frame)
+    room.effects.hud.projectCourse(warp, t, reduced)
     room.room.visible = !warm || nav.aperture > 0 || camera.position.z <= threshold
     if (room.room.visible) cull(base)
     warm = true
     simplify(quick)
-    updateSpace(t, room.effects.group.visible, warp.frame, sky)
+    updateSpace(t, room.effects.group.visible, warp.frame, sky, warp.view)
     updatePanels(t)
     room.effects.update(camera, reduced ? 0 : t, nav.aperture)
     audioPosition(camera, nav.aperture)
