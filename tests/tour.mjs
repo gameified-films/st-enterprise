@@ -183,6 +183,8 @@ async function testControls(page) {
   assert.equal(await page.locator('#station').textContent(), positions[1].name)
   assert.equal(await page.locator('#verb').textContent(), 'Sit down')
   await page.keyboard.press('Enter')
+  assert.equal(await page.locator('#verb').textContent(), 'Sit down')
+  await page.keyboard.press('e')
   assert.equal(await page.locator('#verb').textContent(), 'Stand up')
   assert.equal(await page.evaluate(() => window.tour.nav.seated.name), positions[1].name)
   await page.keyboard.press('e')
@@ -219,10 +221,12 @@ async function testControls(page) {
   assert((await tick(page, 2))[3] < -0.23, 'Mouse drag must rotate the camera')
   await page.keyboard.press('r')
   await page.mouse.click(400, 250)
+  assert.equal(await page.evaluate(() => window.tour.nav.seated), null)
+  await page.click('#seat')
   assert.equal(
     await page.evaluate(() => window.tour.nav.seated?.name),
     positions[1].name,
-    'Clicking the central chair should sit',
+    'The unlocked seat button confirms the selected station',
   )
   await page.keyboard.press('r')
   await page.click('#viewpoints')
@@ -281,6 +285,8 @@ async function testViews(page) {
     assert(result.light > 120 && result.dark > 120, positions[i].name + ' is blank or clipped')
   }
   await page.keyboard.press('2')
+  assert.equal(await page.evaluate(() => window.tour.nav.seated), null)
+  await page.keyboard.press('e')
   const seated = await tick(page, 1)
   if (process.env.CHECK_FRAMES) await page.evaluate(() => window.tour.render(5))
   await page.keyboard.press('Escape')
@@ -303,6 +309,9 @@ async function testViews(page) {
   await page.click('#enterBridge')
   await page.waitForSelector('#opening', { state: 'hidden' })
   assert.equal(await page.evaluate(() => window.lookAttempts), 2)
+  assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false')
+  await page.keyboard.press('m')
+  await page.waitForSelector('#sound[aria-pressed="true"]')
   assert.equal(await page.locator('#verb').textContent(), 'Open bridge doors')
   await page.keyboard.press('e')
   await page.waitForFunction(() => !document.getElementById('arrivalCue').paused)
@@ -381,6 +390,15 @@ async function testStandalone() {
     const target = 'http://127.0.0.1:' + single.address().port + '/'
     const isolated = await browser.newPage({ viewport: { width: 692, height: 388 } })
     await listen(isolated)
+    // Count scheduled Web Audio buffers without recording the device.
+    await isolated.addInitScript(() => {
+      window.scheduledSounds = []
+      const start = AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.buffer) window.scheduledSounds.push([+this.buffer.duration.toFixed(2), this.loop])
+        return start.apply(this, args)
+      }
+    })
     const extras = []
     await isolated.route('**/*', (r) => {
       if (r.request().url() === target) return r.continue()
@@ -406,13 +424,21 @@ async function testStandalone() {
     await isolated.waitForFunction(() => document.getElementById('arrivalCue').currentTime > 0.05, null, {
       timeout: 8000,
     })
+    await isolated.keyboard.press('2')
+    await isolated.mouse.click(420, 270)
+    assert.equal(await isolated.textContent('#verb'), 'Sit down')
+    assert(!(await isolated.isVisible('#course')))
+    await isolated.keyboard.press('e')
+    await isolated.waitForFunction(() => !document.pointerLockElement)
+    await isolated.keyboard.press('e')
+    await isolated.waitForFunction(() => document.pointerLockElement)
     await isolated.keyboard.press('p')
     await isolated.waitForFunction(() => !document.pointerLockElement)
     assert.equal(await isolated.locator('#lockAction').textContent(), 'Lock mouse')
     assert(await isolated.isHidden('#opening'))
     console.log('Automatic mouse lock, P release, denial fallback and touch exclusion passed')
     await isolated.click('#replay')
-    assert(await isolated.locator('#arrivalCue').evaluate((a) => a.paused))
+    assert(await isolated.evaluate(() => document.getElementById('arrivalCue').paused))
     await isolated.waitForFunction(() => document.getElementById('film').currentTime > 0.1)
     const stream = await isolated.evaluate(() => {
       const film = document.getElementById('film')
@@ -420,14 +446,16 @@ async function testStandalone() {
     })
     assert.deepEqual(stream, [42, 1920, 864, false])
     await isolated.keyboard.press('Space')
-    assert(await isolated.locator('#film').evaluate((film) => film.paused))
+    assert(await isolated.evaluate(() => document.getElementById('film').paused))
     await isolated.keyboard.press('m')
-    assert(await isolated.locator('#film').evaluate((film) => film.muted))
+    assert(await isolated.evaluate(() => document.getElementById('film').muted))
     await isolated.keyboard.press('ArrowRight')
-    assert(await isolated.locator('#film').evaluate((film) => film.currentTime >= 3))
+    assert(await isolated.evaluate(() => document.getElementById('film').currentTime >= 3))
     await isolated.keyboard.press('Escape')
     await isolated.click('#viewpoints')
     await isolated.click('#locations button:nth-child(2)')
+    assert.equal(await isolated.textContent('#verb'), 'Sit down')
+    await isolated.click('#seat')
     assert.equal(
       await isolated.locator('#locations button:nth-child(2)').getAttribute('aria-current'),
       'true',
@@ -435,9 +463,22 @@ async function testStandalone() {
     assert.equal(await isolated.locator('#verb').textContent(), 'Stand up')
     await isolated.keyboard.press('i')
     await isolated.waitForFunction(() => document.getElementById('film').currentTime > 0.12)
-    await isolated.locator('#film').evaluate((film) => (film.currentTime = 41.7))
+    await isolated.evaluate(() => (document.getElementById('film').currentTime = 41.7))
     await isolated.waitForSelector('#opening', { state: 'hidden' })
     assert.equal(await isolated.locator('#verb').textContent(), 'Stand up')
+    await isolated.keyboard.press('n')
+    assert.equal(await isolated.getAttribute('#nightWatch', 'aria-pressed'), 'true')
+    await isolated.keyboard.press(']')
+    await isolated.keyboard.press('j')
+    await isolated.waitForFunction(() => document.getElementById('courseStatus').textContent === 'At warp')
+    await isolated.keyboard.press('x')
+    await isolated.waitForSelector('#setCourse')
+    assert.equal(await isolated.textContent('#location'), 'Sol')
+    const scheduled = await isolated.evaluate(() => window.scheduledSounds)
+    assert.equal(scheduled.filter(([length, loop]) => length === 32 && loop).length, 2)
+    for (const length of [1.54, 9.24, 1.92])
+      assert.equal(scheduled.filter(([duration]) => duration === length).length, 1)
+    console.log('Offline bridge, Night watch, single warp cue and abort passed')
     await isolated.click('#seat')
     await isolated.keyboard.press('8')
     await isolated.keyboard.press('g')

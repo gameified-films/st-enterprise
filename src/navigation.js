@@ -1,5 +1,6 @@
 import { threshold, span, walkRadius, bayRadius } from './layout.js'
-import { playArrival, doorSound, prepareArrival } from './sound.js'
+import { ease } from './course.js'
+import { playArrival, doorSound, prepareArrival, playAction } from './sound.js'
 import * as T from 'three'
 import { pi, deg } from './parts.js'
 import { deckY, helmZ, commandZ } from './deck.js'
@@ -117,7 +118,7 @@ export function constrain(pos, list) {
   return pos
 }
 
-export function navigation(camera, canvas, room, ui) {
+export function navigation(camera, canvas, room, ui, warp) {
   const pressed = new Set(),
     listeners = new Map()
   const velocity = new T.Vector2()
@@ -193,13 +194,13 @@ export function navigation(camera, canvas, room, ui) {
   function gaze() {
     pitch = clamp(pitch, -1.48, 1.48)
     hovered = null
+    observed = false
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     camera.updateMatrixWorld()
     dirty = true
   }
   function reset() {
     hovered = null
-    canvas.classList.remove('selectable')
     pressed.clear()
     velocity.set(0, 0)
     touchMove.set(0, 0)
@@ -207,9 +208,16 @@ export function navigation(camera, canvas, room, ui) {
     ui.stick(0, 0, false)
     canvas.classList.remove('dragging')
   }
+  // Views bring the player within reach. Only the explicit seat action
+  // can transfer control to the captain, even when using the number keys.
+  const approach = { x: 0, y: 2.032, z: 2.129 * span + 0.26, yaw: 0, pitch: -0.37, fov: 66 }
   function choose(i) {
-    const p = positions[i]
+    if (i === 1 && seated === positions[1]) return
+    moveTo(i, i === 1 ? approach : positions[i])
+  }
+  function moveTo(i, p) {
     if (!p) return
+    centering = null
     if (room.door && !triggered && !firstChoice) {
       triggered = true
       elapsed = 1.9
@@ -221,6 +229,7 @@ export function navigation(camera, canvas, room, ui) {
     current = i
     walking = false
     seated = p.seated ? p : null
+    warp.command(seated === positions[1])
     camera.position.set(p.x, p.y, p.z)
     yaw = p.yaw
     pitch = p.pitch
@@ -233,6 +242,7 @@ export function navigation(camera, canvas, room, ui) {
   }
   function leave() {
     if (!seated) return
+    centering = null
     if (seated === positions[1]) {
       camera.position.set(0, 1.915, commandZ * span - 0.761)
     } else {
@@ -240,21 +250,28 @@ export function navigation(camera, canvas, room, ui) {
       camera.position.x += Math.sin(a) * 0.525
       camera.position.z += Math.cos(a) * 0.525
     }
+    if (seated !== positions[1]) playAction('rise')
     seated = null
+    warp.command(false)
     current = -1
     walking = true
     hovered = null
     constrain(camera.position, bounds)
+    height = camera.position.y
+    observed = false
     scale = 64
     projection()
     ui.changed(-1)
     prompt()
   }
   function sitOn(s) {
-    if (s.type === 'captain') return choose(1)
+    centering = null
+    if (s.type === 'captain') return moveTo(1, positions[1])
+    warp.command(false)
     reset()
     const a = s.yaw
     seated = s
+    playAction('sit')
     walking = false
     current = -1
     pitch = s.type === 'wall' ? -0.146 : -0.29
@@ -301,6 +318,35 @@ export function navigation(camera, canvas, room, ui) {
     if (candidate) sitOn(candidate)
     else ui.notice('Move closer to a chair')
   }
+  // Keep interaction rays on the visible chairs even at full bank. The
+  // navigation camera itself is always restored to the player's actual pose.
+  const eye = camera.clone()
+  const pickAxis = new T.Vector3()
+  const pickFocus = new T.Vector2()
+  const pointer = new T.Vector2()
+  let observed = false,
+    tension = 0
+  function observe(view, stretch, fore, focus) {
+    eye.matrixWorld.copy(view.matrixWorld)
+    eye.projectionMatrixInverse.copy(view.projectionMatrixInverse)
+    pickAxis.copy(fore)
+    pickFocus.copy(focus)
+    observed = true
+    tension = Math.max(0, stretch)
+  }
+  function sightline(x, y) {
+    pointer.set(x / innerWidth - 0.5, 0.5 - y / innerHeight)
+    if (observed && tension > 0.004) {
+      pointer.sub(pickFocus)
+      const r = Math.min(0.5, pointer.lengthSq()) * 0.34 * tension
+      const facing = pickAxis.z * pickAxis.z
+      const side = pointer.x * pickAxis.x + pointer.y * pickAxis.y
+      pointer.x -= r * (facing * pointer.x + side * pickAxis.x)
+      pointer.y -= r * (facing * pointer.y + side * pickAxis.y)
+      pointer.add(pickFocus)
+    }
+    ray.setFromCamera(pointer.multiplyScalar(2), observed ? eye : camera)
+  }
   const ray = new T.Raycaster()
   const targets = room.seats.map((seat) => {
     const cmd = seat.type === 'captain'
@@ -311,7 +357,7 @@ export function navigation(camera, canvas, room, ui) {
   })
   function hoveredSeat(x, y) {
     if (room.door && camera.position.z > threshold - 0.12) return
-    ray.setFromCamera({ x: (2 * x) / innerWidth - 1, y: 1 - (2 * y) / innerHeight }, camera)
+    sightline(x, y)
     let closest,
       best = Infinity
     for (const { seat, box } of targets) {
@@ -326,12 +372,15 @@ export function navigation(camera, canvas, room, ui) {
     }
     return closest
   }
+  let centering = null
   function zoom(by) {
+    centering = null
     scale = clamp(scale + by, 28, 86)
     projection()
   }
 
   function turn(dx, dy, touch) {
+    centering = null
     const k = ((touch ? 1.51 : 1.21) * camera.fov * deg) / innerHeight
     yaw -= dx * k
     pitch -= dy * k
@@ -393,7 +442,7 @@ export function navigation(camera, canvas, room, ui) {
       releasing = false
       hovered = null
       listeners.clear()
-      canvas.classList.remove('selectable', 'dragging')
+      canvas.classList.remove('dragging')
       canvas.focus({ preventScroll: true })
       prompt()
     } else {
@@ -402,20 +451,20 @@ export function navigation(camera, canvas, room, ui) {
       heldLock = releasing = false
       if (escaped && !canvas.closest('[inert]')) document.getElementById('pauseGame').click()
     }
-    ui.mouseHint(locked())
+    if (!warp.active) ui.mouseHint(locked())
   })
   document.addEventListener('mousemove', (e) => {
     if (locked() && !canvas.closest('[inert]')) turn(e.movementX, e.movementY, false)
   })
   canvas.addEventListener('dblclick', (e) => {
-    if (e.pointerType === 'touch' || document.pointerLockElement) return
+    if (warp.active || e.pointerType === 'touch' || document.pointerLockElement) return
     if (!hoveredSeat(e.clientX, e.clientY)) mouseLook()
   })
   canvas.addEventListener('pointerdown', (event) => {
     event.preventDefault()
     if (ui.dismiss()) return
     if (locked()) {
-      if (event.button === 0 && (canOpen() || seated || nearby())) nearest()
+      if (event.button === 0 && canOpen()) nearest()
       return
     }
     ui.interaction()
@@ -437,7 +486,6 @@ export function navigation(camera, canvas, room, ui) {
     if (!drag) {
       if (event.pointerType === 'mouse') {
         const pick = hoveredSeat(event.clientX, event.clientY)
-        canvas.classList.toggle('selectable', !!pick)
         // Allow time to move the mouse from a distant chair to its button.
         clearTimeout(hoverTimeout)
         if (pick) {
@@ -478,14 +526,17 @@ export function navigation(camera, canvas, room, ui) {
       touchMove.set(0, 0)
       ui.stick(0, 0, false)
     }
-    if (waitingForGesture && e.type === 'pointerup' && !drag.touch) requestLook()
+    if (waitingForGesture && !warp.active && e.type === 'pointerup' && !drag.touch) requestLook()
     if (e.type === 'pointerup' && drag.dist < 5) {
-      const seat = hoveredSeat(drag.x, drag.y)
       if (canOpen()) {
-        ray.setFromCamera({ x: (2 * drag.x) / innerWidth - 1, y: 1 - (2 * drag.y) / innerHeight }, camera)
+        sightline(drag.x, drag.y)
         const t = (threshold - camera.position.z) / ray.ray.direction.z
         if (t > 0 && Math.abs(ray.ray.at(t, point).x) < 1.4 && point.y > 0.32 && point.y < 2.98) openDoor()
-      } else if (seat) sitOn(seat)
+      } else if (drag.touch && !seated && !locked()) {
+        // A tap can identify a distant station. Only the action button seats you.
+        hovered = hoveredSeat(drag.x, drag.y)
+        prompt()
+      }
     }
     listeners.delete(e.pointerId)
     canvas.classList.remove('dragging')
@@ -519,10 +570,15 @@ export function navigation(camera, canvas, room, ui) {
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
     const k = e.code
+    if (warp.shortcut(e)) {
+      e.preventDefault()
+      return
+    }
     if (
       waitingForGesture &&
+      !warp.active &&
       !e.repeat &&
-      (keys.has(k) || ['KeyE', 'Enter', 'NumpadEnter'].includes(k)) &&
+      (keys.has(k) || k === 'KeyE' || (canOpen() && ['Enter', 'NumpadEnter'].includes(k))) &&
       !e.target.closest?.('button,summary,a,input,textarea')
     )
       requestLook()
@@ -540,7 +596,7 @@ export function navigation(camera, canvas, room, ui) {
     }
     const enter = k === 'Enter' || k === 'NumpadEnter'
     if (enter && e.target.closest?.('button,summary,a')) return
-    if (!e.repeat && (k === 'KeyE' || enter)) {
+    if (!e.repeat && (k === 'KeyE' || (enter && canOpen()))) {
       e.preventDefault()
       nearest()
       ui.dismiss()
@@ -577,6 +633,17 @@ export function navigation(camera, canvas, room, ui) {
   function tick(delta) {
     if (canvas.closest('[inert]')) return false
     const dt = Math.min(delta, 0.195)
+    if (centering) {
+      if (warp.running && warp.frame.phase !== 'Disengaging') {
+        const weight = 1 - ease(0, centering.duration, warp.frame.t)
+        yaw = centering.yaw * weight
+        pitch = positions[1].pitch + centering.pitch * weight
+        scale = positions[1].fov + centering.scale * weight
+        projection()
+        gaze()
+        if (weight === 0) centering = null
+      } else centering = null
+    }
     if (triggered && aperture < 1) {
       elapsed = Math.min(1.9, elapsed + delta)
       aperture = room.door(elapsed)
@@ -585,6 +652,7 @@ export function navigation(camera, canvas, room, ui) {
     const turnX = axis('ArrowLeft', 'ArrowRight'),
       turnY = axis('PageUp', 'PageDown')
     if (turnX || turnY) {
+      centering = null
       yaw += turnX * dt * 1.55
       pitch += turnY * dt * 1.15
       gaze()
@@ -637,6 +705,7 @@ export function navigation(camera, canvas, room, ui) {
   }
   function restart() {
     reset()
+    warp.reset()
     firstLook = true
     waitingForGesture = requestingLock = false
     triggered = false
@@ -661,6 +730,23 @@ export function navigation(camera, canvas, room, ui) {
   restart()
   return {
     restart,
+    aimForward() {
+      // Use the shortest arc. Looking or zooming again immediately takes control.
+      if (!reduced) {
+        centering = {
+          duration: 1.45 + Math.abs(Math.sin(yaw * 0.5)) * 1.65,
+          yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)),
+          pitch: pitch - positions[1].pitch,
+          scale: scale - positions[1].fov,
+        }
+        return
+      }
+      yaw = 0
+      pitch = positions[1].pitch
+      scale = positions[1].fov
+      projection()
+      gaze()
+    },
     pause() {
       const restoreLock = heldLock || locked() || requestingLock
       unlock()
@@ -674,6 +760,7 @@ export function navigation(camera, canvas, room, ui) {
       return aperture
     },
     tick,
+    observe,
     beginLook,
     choose,
     projection,

@@ -31,6 +31,7 @@ export function panel(kind, variant = 0) {
     map.anisotropy = 4
     map.name = id
     const mat = new THREE.MeshBasicMaterial({ map, toneMapped: false, name: id })
+    mat.userData.animatedPanel = true
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.screenTime = seconds
       shader.uniforms.displayType = { value: mode[kind] }

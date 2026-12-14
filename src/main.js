@@ -1,4 +1,8 @@
 import './style.css'
+import { drift } from './inertia.js'
+import { createStrain } from './strain.js'
+import { flightPass } from './flight-pass.js'
+import { createWarp } from './warp.js'
 import { threshold } from './layout.js'
 import { setupOpening } from './opening.js'
 import * as T from 'three'
@@ -27,6 +31,12 @@ function start() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const coarse = matchMedia('(pointer: coarse)').matches
   const lens = createLens(renderer, camera)
+  const strainPass = createStrain(renderer)
+  const seed = inspection ? 0.35 : Math.random()
+  const sky = new T.Vector3(),
+    observer = new T.Vector3()
+  const gaze = new T.Quaternion(),
+    offset = new T.Euler(0, 0, 0, 'YXZ')
   let pending = true,
     low = false,
     last = 0,
@@ -52,40 +62,165 @@ function start() {
     } else requestAnimationFrame(frame)
   }
   const room = buildRoom(scene, !(inspection && new URLSearchParams(location.search).has('cinematic')))
+  const glass = room.room.getObjectByName('Forward observation glass')
+  const bow = new T.Vector3().setFromMatrixPosition(glass.matrixWorld)
+  const glassPoint = new T.Vector3()
+  const focus = new T.Vector2()
+  const cached = software ? flightPass(renderer, scene, camera, bow) : null
   const cull = bridgeVisibility(room.room, room.effects.hud)
   const simplify = movementDetail(room.room, software)
   const ui = controls(room.effects)
-  const nav = navigation(camera, canvas, room, ui)
+  const warp = createWarp(ui, reduced, inspection)
+  const nav = navigation(camera, canvas, room, ui, warp)
+  warp.bind(nav)
   ui.bind(nav)
-  opening.bind(nav, ui)
+  opening.bind(nav, ui, warp)
   // Warm the bridge programs and textures during the loading frame. Once
   // warm, the closed lift is a complete occluder until a leaf starts moving.
   let warm = false
-  function render(t, quick = false) {
+  const restEye = new T.Vector3(),
+    restLook = new T.Quaternion()
+  // Stretch along the ship's fore-aft axis, even with the player looking
+  // sideways. Retain the projected axis stretch and attenuate its shear
+  // so an oblique look doesn't pull the player's aim off the console.
+  // Both the normal renderer and the depth cache consume the same frustum.
+  const fore = new T.Vector3(),
+    axial = new T.Matrix4(),
+    projection = new T.Matrix4()
+  // Project the actual pane center, including deck scale and camera sway.
+  // Blend to longitudinal strain when facing away, without projecting
+  // points behind the eye or letting a distant offscreen focus cause a jump.
+  function paneFocus() {
+    glassPoint.copy(bow).applyMatrix4(camera.matrixWorldInverse)
+    if (glassPoint.z >= -0.01) return focus.set(0, 0)
+    glassPoint.applyMatrix4(camera.projectionMatrix)
+    const edge = Math.max(Math.abs(glassPoint.x), Math.abs(glassPoint.y))
+    const weight = 1 - T.MathUtils.smoothstep(edge, 1, 1.65)
+    return focus.set(glassPoint.x * 0.5 * weight, glassPoint.y * 0.5 * weight)
+  }
+  function elongate(strain) {
+    projection.copy(camera.projectionMatrix)
+    const { x, y, z } = fore.set(0, 0, -1).transformDirection(camera.matrixWorldInverse)
+    const a = x * strain,
+      b = y * strain,
+      c = z * strain
+    axial.set(
+      1 + a * x,
+      a * y,
+      0.18 * a * z,
+      0,
+      b * x,
+      1 + b * y,
+      0.18 * b * z,
+      0,
+      0,
+      0,
+      1 + c * z,
+      0,
+      0,
+      0,
+      0,
+      1,
+    )
+    camera.projectionMatrix.multiply(axial)
+    // Stretch the bridge around the pane, preserving the original location
+    // of its center. The depth cache uses the same off-axis projection.
+    if (focus.lengthSq() > 0) {
+      const moved = glassPoint.copy(bow).project(camera)
+      const edge = Math.max(Math.abs(moved.x), Math.abs(moved.y))
+      const k = 1 - T.MathUtils.smoothstep(edge, 1, 1.38)
+      camera.projectionMatrix.elements[8] += (moved.x - 2 * focus.x) * k
+      camera.projectionMatrix.elements[9] += (moved.y - 2 * focus.y) * k
+      paneFocus()
+    }
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+  }
+  let lastAperture = -1
+  function render(t, quick = false, stationary = false) {
+    // Apply inertia in deck coordinates before culling. Every rendered object
+    // sees the same physical camera. Never feed this offset into navigation.
+    const { bank = 0, lateral = 0, load = 0, stretch = 0, rumble = 0 } = warp.frame
+    const reuse = cached && (stationary || (quick && warp.active))
+    if (nav.aperture !== lastAperture) {
+      cached?.invalidate()
+      lastAperture = nav.aperture
+    }
+    const base = reuse ? cached.prepare(!quick) : camera
+    const restZoom = camera.zoom
+    const moving = !reduced
+    if (moving) {
+      drift(t, sky, observer, seed, warp.roll)
+      restEye.copy(camera.position)
+      restLook.copy(camera.quaternion)
+      if (!reuse) {
+        camera.position.x -= 0.063 * bank + 0.061 * lateral + 0.009 * rumble
+        camera.position.y -= 0.058 * load + 0.006 * rumble
+        // Keep the nearer helm from receding as far as the bow.
+        camera.position.z += 0.154 * load - (warp.active ? 0.25 : 0.07) * stretch
+        camera.position.y += 1.85 * observer.y
+      }
+      // Deck-relative motion stays in phase when looking aft or abeam.
+      offset.set(observer.y, observer.x, observer.z)
+      camera.quaternion.premultiply(gaze.setFromEuler(offset))
+      camera.rotateZ(-0.058 * bank - 0.012 * lateral + 0.009 * load + 0.003 * rumble)
+      camera.rotateX(0.061 * load + 0.006 * rumble)
+      camera.updateMatrixWorld()
+    }
+    const zoom = 1 + 0.093 * (warp.frame.zoom || 0) - (reuse ? 0.035 * load : 0)
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom
+      camera.updateProjectionMatrix()
+    }
+    if (stretch) {
+      paneFocus()
+      elongate(0.435 * stretch)
+    }
+    nav.observe(camera, stretch, fore, focus)
+    room.effects.hud.material.setSystem(warp.frame.system, warp.frame.bearing)
     room.room.visible = !warm || nav.aperture > 0 || camera.position.z <= threshold
-    if (room.room.visible) cull(camera)
+    if (room.room.visible) cull(base)
     warm = true
     simplify(quick)
-    updateSpace(t, room.effects.group.visible)
+    updateSpace(t, room.effects.group.visible, warp.frame, sky)
     updatePanels(t)
     room.effects.update(camera, reduced ? 0 : t, nav.aperture)
     audioPosition(camera, nav.aperture)
-    if (quick) renderer.render(scene, camera)
-    else lens.render(scene)
+    strainPass(stretch, fore, focus, () => {
+      if (!quick) lens.render(scene, reuse ? cached.render : null)
+      else if (reuse) cached.render()
+      else renderer.render(scene, camera)
+    })
+    if (camera.zoom !== restZoom) {
+      camera.zoom = restZoom
+      camera.updateProjectionMatrix()
+    } else if (stretch) {
+      camera.projectionMatrix.copy(projection)
+      camera.projectionMatrixInverse.copy(projection).invert()
+    }
+    if (moving) {
+      camera.position.copy(restEye)
+      camera.quaternion.copy(restLook)
+      camera.updateMatrixWorld()
+    }
   }
   function frame(ms) {
     requestAnimationFrame(frame)
     const dt = (ms - last) * 0.001
     last = ms
     if (document.hidden || pending || (opening.active && document.body.dataset.ready)) return
-    gameTime += dt
-    const moved = nav.tick(dt) || frame.wasLit !== room.effects.group.visible
+    gameTime += Math.min(0.25, dt)
+    const flight = warp.tick(Math.max(0, dt))
+    const moved =
+      nav.tick(dt) || frame.wasLit !== room.effects.group.visible || frame.wasHUD !== room.effects.hud.visible
+    frame.wasHUD = room.effects.hud.visible
     frame.wasLit = room.effects.group.visible
     if (moved && document.body.dataset.ready) motion = ms
-    const fast = software && ms - motion < 315 && document.body.dataset.ready === '1'
-    if (!moved && fast === low && ms - lastFrame < (software ? 3800 : reduced ? 250 : 0)) return
+    const fast = software && (warp.running || ms - motion < 315) && document.body.dataset.ready === '1'
+    const resting = software && !reduced && !moved && ms - motion >= 315 && warm
+    const interval = software ? (reduced ? 3800 : 80) : reduced ? 250 : 0
+    if (!flight && !moved && fast === low && ms - lastFrame < interval) return
     if (low !== fast) size(fast)
-    render(gameTime, fast)
+    render(gameTime, fast, resting)
     lastFrame = ms
     if (!document.body.dataset.ready) {
       document.body.dataset.ready = '1'
@@ -107,9 +242,10 @@ function start() {
   canvas.addEventListener('webglcontextrestored', () => {
     pending = false
     warm = false
+    cached?.invalidate()
     nav.projection()
   })
-  if (inspection) window.tour = { scene, camera, renderer, room, nav, render, lens }
+  if (inspection) window.tour = { scene, camera, renderer, room, nav, render, lens, warp }
 }
 function failed(reason) {
   document.getElementById('boot').classList.add('error')

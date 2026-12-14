@@ -1,0 +1,141 @@
+import * as T from 'three'
+import { spill } from './space.js'
+
+// CPU WebGL fallback for a stationary eye. Keep the depth of the actual
+// room so the helm can occlude the moving artwork, even off axis. The
+// window, animated displays, HUD and optical sprites are always live.
+export function flightPass(renderer, scene, camera, bow) {
+  // The fallback uses angular recoil about a fixed eye. Render an overscan
+  // margin once and reproject its color AND depth with the live camera.
+  const rest = new T.PerspectiveCamera()
+  const light = { value: new T.Vector3() }
+  const project = { value: new T.Matrix4() },
+    unproject = { value: new T.Matrix4() }
+  const margin = new T.Vector2()
+  function prepare(idle = false) {
+    rest.copy(camera, false)
+    // A forward stretch exposes more scenery above the helm at launch.
+    // Reserve per-axis headroom once per pose, including at maximum zoom.
+    // The projection and target grow together to keep native texel density.
+    const aspect = camera.aspect
+    const tight = Math.max(0, 1 / Math.tan((camera.fov * Math.PI) / 360) - 1.5)
+    if (idle) margin.set(1.025 + 0.02 / aspect, 1.029 + 0.008 * aspect)
+    else margin.set(1.485 + 0.074 / aspect + 0.027 * tight, 1.47 + 0.046 * aspect + 0.024 * tight)
+    rest.zoom = 1 / margin.y
+    rest.aspect = (aspect * margin.x) / margin.y
+    rest.updateProjectionMatrix()
+    rest.updateMatrixWorld()
+    return rest
+  }
+  // Layer 0 remains intact for normal rendering and interaction raycasts.
+  const dynamic = 1,
+    fixed = 2
+  scene.traverse((o) => {
+    if (
+      o.isSprite ||
+      o.name === 'Forward observation glass' ||
+      o.name === 'Window HUD' ||
+      o.material?.userData?.animatedPanel
+    )
+      o.layers.enable(dynamic)
+    else o.layers.enable(fixed)
+  })
+  const target = new T.WebGLRenderTarget(1, 1, {
+    depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
+    minFilter: T.LinearFilter,
+    magFilter: T.LinearFilter,
+  })
+  const screen = new T.Scene()
+  const ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  const quad = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      uniforms: {
+        light,
+        base: { value: target.texture },
+        depths: { value: target.depthTexture },
+        spill,
+        project,
+        unproject,
+      },
+      vertexShader: `
+      varying vec2 tc;
+      void main(){tc=uv;gl_Position=vec4(position.xy,0.,1.);}
+    `,
+      fragmentShader: `
+      varying vec2 tc;
+      uniform sampler2D base,depths;
+      uniform vec3 spill,light;
+      uniform mat4 project,unproject;
+      void main(){
+        vec4 v=project*vec4(tc*2.-1.,0.,1.);
+        vec2 ndc=v.xy/v.w;
+        vec2 uv=ndc*.5+.5;
+        float depth=texture2D(depths,uv).x;
+        vec4 pos=unproject*vec4(ndc,depth*2.-1.,1.);
+        gl_FragDepth=depth>=1.?1.:clamp(pos.z/pos.w*.5+.5,0.,1.);
+        vec3 c=texture2D(base,uv).rgb;
+        float beam=.18+.82*light.z*(1.-smoothstep(.28,.85,length(tc-light.xy)));
+        c+=spill*(.057+.43*c)*beam;
+        gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+      }`,
+    }),
+  )
+  screen.add(quad)
+  const matrix = new T.Matrix4(),
+    previous = new T.Matrix4(),
+    size = new T.Vector2()
+  const tint = new T.Vector3()
+  let valid = false
+  function render() {
+    renderer.getDrawingBufferSize(size)
+    size.multiply(margin).ceil()
+    matrix.multiplyMatrices(rest.projectionMatrix, rest.matrixWorldInverse)
+    project.value.copy(matrix).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse)
+    unproject.value.copy(project.value).invert()
+    if (!valid || target.width !== size.x || target.height !== size.y || !previous.equals(matrix)) {
+      target.setSize(size.x, size.y)
+      previous.copy(matrix)
+      rest.layers.set(fixed)
+      tint.copy(spill.value)
+      spill.value.setScalar(0)
+      valid = false
+      const output = renderer.getRenderTarget()
+      try {
+        renderer.setRenderTarget(target)
+        renderer.render(scene, rest)
+        valid = true
+      } finally {
+        renderer.setRenderTarget(output)
+        spill.value.copy(tint)
+      }
+    }
+    // Keep the cached optical wash attached to the observation glass.
+    const v = light.value.copy(bow).applyMatrix4(camera.matrixWorldInverse)
+    const facing = T.MathUtils.smoothstep(-v.z, 0.01, 0.35)
+    if (facing > 0) {
+      v.applyMatrix4(camera.projectionMatrix)
+      v.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, facing)
+    } else v.setScalar(0)
+    renderer.render(screen, ortho)
+    const background = scene.background
+    scene.background = null
+    camera.layers.set(dynamic)
+    renderer.autoClear = false
+    try {
+      renderer.render(scene, camera)
+    } finally {
+      camera.layers.set(0)
+      scene.background = background
+      renderer.autoClear = true
+    }
+  }
+  return {
+    prepare,
+    render,
+    invalidate() {
+      valid = false
+    },
+  }
+}

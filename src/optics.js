@@ -1,3 +1,4 @@
+import { spill } from './space.js'
 import * as T from 'three'
 
 // Glossy surfaces sample six rendered views of this bridge, projected back
@@ -23,7 +24,7 @@ const fragmentShader = /* glsl */ `
   uniform samplerCube probe;
   uniform float span;
   uniform sampler2D tex;
-  uniform vec3 albedo, emit;
+  uniform vec3 albedo, emit, spill;
   uniform float rough, metalFactor, alpha, floorType;
   uniform int mapped;
   float saturate01(float x){return clamp(x,0.,1.);}
@@ -115,6 +116,12 @@ const fragmentShader = /* glsl */ `
       color*=1.-.44*smoothstep(3.99,5.9,radius);
     }
     #endif
+    if(dot(spill,spill)>0.00001){
+      vec3 toward=normalize(windowLight);
+      float reflected=pow(saturate01(dot(R,toward)),7.);
+      float wash=.08+.62*saturate01(dot(N,toward))+.22*facingUp;
+      color+=spill*(base*wash+.42*reflected+.081*fresnel)/(1.+.018*dot(windowLight,windowLight));
+    }
     gl_FragColor=vec4(color,alpha);
     #include <colorspace_fragment>
   }
@@ -141,6 +148,7 @@ export function applyFinishes(root, size = 1) {
     if (!cache.has(m)) {
       const shader = new T.ShaderMaterial({
         uniforms: {
+          spill,
           probe: { value: probe },
           span: { value: size },
           tex: { value: m.map || m.bumpMap || white },

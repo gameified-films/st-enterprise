@@ -32,14 +32,17 @@ library-files/
 *.tar.gz
 *.7z
 
-# Supply licensed audio and rendered video locally
+# Only the game-ready audio assets are tracked
 *.mp3
 *.m4a
+!public/arrival.m4a
 *.aac
 *.wav
+!public/sound/v03/*.wav
 *.flac
 *.ogg
 *.mp4
+*.part
 *.mov
 *.webm
 

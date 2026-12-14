@@ -15,7 +15,7 @@ export function setupOpening(inspection) {
     seek = get('seekFilm')
   const view = get('view'),
     ambience = get('sound')
-  let hideTimer, fadeTimer, hintTimer, nav, ui
+  let hideTimer, fadeTimer, hintTimer, nav, ui, warp
   let active = !inspection,
     restoreSound = false,
     shown = false
@@ -53,6 +53,7 @@ export function setupOpening(inspection) {
     film.pause()
     clearTimeout(hideTimer)
     if (restoreSound) ambience.click()
+    else if (!film.muted) ui?.enableEntryAudio()
     restoreSound = false
     screen.inert = true
     screen.classList.add('dissolve')
@@ -68,6 +69,7 @@ export function setupOpening(inspection) {
   let restoreLock = false
   function pauseGame() {
     if (active || menu.open) return
+    warp?.beforePause()
     bridge.inert = true
     restoreLock = nav?.pause()
     ui?.dismiss()
@@ -129,6 +131,7 @@ export function setupOpening(inspection) {
     })
   }
   function show() {
+    if (warp?.running) return
     stopArrival()
     clearTimeout(fadeTimer)
     if (!active) {
@@ -179,6 +182,7 @@ export function setupOpening(inspection) {
     else wake()
   }
   document.addEventListener('visibilitychange', () => {
+    if (document.hidden && warp?.running) pauseGame()
     if (document.hidden && active && !film.paused) film.pause()
   })
   window.addEventListener(
@@ -195,6 +199,7 @@ export function setupOpening(inspection) {
         return
       }
       if (menu.open) {
+        if (event.code === 'KeyN' && !event.repeat) get('pauseNightWatch').click()
         event.stopImmediatePropagation()
         return
       }
@@ -233,7 +238,8 @@ export function setupOpening(inspection) {
     get active() {
       return active || menu.open
     },
-    bind(n, u) {
+    bind(n, u, w) {
+      warp = w
       nav = n
       ui = u
       if (!active && !inspection) nav.beginLook(false)

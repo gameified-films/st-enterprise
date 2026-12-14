@@ -1,6 +1,6 @@
 # First Light · Star Trek Enterprise
 
-> An unofficial Three.js bridge walkthrough by gameified-films. Start a new scene or modify the game from the editable source. The game runs locally without the film files.
+> An unofficial Three.js bridge walkthrough by gameified-films. Start a new scene or modify the game from the editable source. Git includes the full game audio package. Dev and build fetch the optional game recording from the original site.
 
 ## Start here
 

@@ -4,7 +4,9 @@
   "description": "An interactive uncrewed bridge in Three.js",
   "scripts": {
     "test": "node tests/tour.mjs",
+    "predev": "node scripts/media.mjs",
     "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
+    "prebuild": "node scripts/media.mjs",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3000 --strictPort",
     "offline": "npm run build && node scripts/offline.mjs"

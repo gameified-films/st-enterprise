@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { systems } from './course.js'
 import { makeSpace } from './space.js'
 import {
   pi,
@@ -184,9 +185,8 @@ function targeting() {
     text('NCC–1701', 159, 193, 24)
     text('PRIMARY  /  01', 159, 219, 14, light)
     text('OPTICAL   1.00', 179, 349, 12)
-    text('084', 3355, 193, 31)
     text('HDG', 3303, 193, 18, light)
-    text('SOL  /  III', 3310, 217, 16)
+    text(systems[0].id, 3310, 217, 16)
     text('TRACK', 179, 761)
     text('051.3', 179, 786, 20)
     text('INERTIAL', 3302, 762)
@@ -227,7 +227,54 @@ function targeting() {
       grad.addColorStop(pos, color)
     block(0, 0, w, h, grad)
   })
-  return decal(map, 0.85, T.AdditiveBlending)
+  // Select a small, pre-drawn tag instead of uploading the entire HUD
+  // at the busiest moment of the exit. The Sol tag stays in the main map.
+  const material = decal(map, 0.85, T.AdditiveBlending)
+  const tags = texture(128, 128, (c) => {
+    c.font = '500 16px monospace'
+    c.fillStyle = '#ddfbff'
+    systems.forEach(({ id }, i) => c.fillText(id, 4, i * 32 + 20))
+  })
+  // Pre-rasterized heading numerals share one sampler on every course.
+  const numerals = texture(240, 40, (c) => {
+    c.font = '500 31px monospace'
+    c.fillStyle = '#ddfbff'
+    for (let i = 0; i < 10; i++) c.fillText(String(i), i * 24 + 2, 31)
+  })
+  const hdg = { value: 84 }
+  const selected = { value: 0 }
+  material.setSystem = (i, degrees = 84) => {
+    hdg.value = degrees
+    selected.value = i
+  }
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.tags = { value: tags }
+    shader.uniforms.selected = selected
+    shader.uniforms.hdg = hdg
+    shader.uniforms.numerals = { value: numerals }
+    shader.fragmentShader =
+      'uniform sampler2D tags,numerals; uniform float selected,hdg;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
+        vec2 tag=vec2(vMapUv.x,1.-vMapUv.y)*vec2(3584.,1080.)-vec2(3306.,197.);
+        vec2 digit=tag-vec2(49.,-35.);
+        if(digit.x>=0. && digit.x<57. && digit.y>=0. && digit.y<36.){
+          float places=floor(digit.x/19.);
+          float value=mod(floor(hdg/(places<.5 ? 100. : places<1.5 ? 10. : 1.)),10.);
+          vec2 coord=vec2(24.*value+2.+mod(digit.x,19.),40.-digit.y);
+          vec4 glyph=texture2D(numerals,coord/vec2(240.,40.));
+          diffuseColor*=mix(texture2D(map,vMapUv),vec4(glyph.rgb,1.),glyph.a);
+        } else if(selected>.5 && tag.x>=0. && tag.y>=0. && tag.x<118. && tag.y<28.){
+          vec4 glyph=texture2D(tags,vec2(tag.x,128.-tag.y-32.*selected)/128.);
+          vec4 bg=texture2D(map,vec2(vMapUv.x,1.-225./1080.));
+          diffuseColor*=mix(bg,vec4(glyph.rgb,1.),glyph.a);
+        } else {
+          #include <map_fragment>
+        }`,
+      )
+  }
+  return material
 }
 export function buildViewer(parent) {
   const g = group(parent, 0, 1.692, -5.19)
