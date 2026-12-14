@@ -5,6 +5,13 @@ export const voyage = /* glsl */ `
   uniform float driveTime,heading,destination,calm;
   uniform vec3 spill;
 
+  // A clear line of sight uses discrete stars, with a fainter distant
+  // population in place of both the galactic dust map and the gas layers.
+  vec3 clearSky(vec2 a){
+    vec2 uv=mat2(.89,-.456,.456,.89)*a;
+    return vec3(.008,.014,.031)+pointStars(uv)+.23*starLayer(uv,153.,.32);
+  }
+
   // Use seamless noise for the gas instead of wrapping an Earth cloud
   // map over its poles. The stars stay independent of both moving layers.
   vec3 nebula(vec2 a, vec3 tone, float clock) {
@@ -92,8 +99,7 @@ export const voyage = /* glsl */ `
     float r=max(.0001,length(p));
     float theta=atan(p.y,p.x);
     vec2 bent=p*(1.-.0062/max(.0043,r*r));
-    vec3 bg=starlight(bent+vec2(-.61,-.32))*.76+
-            nebula(bent+vec2(.2,-.51),vec3(.32,.18,.51),t);
+    vec3 bg=clearSky(bent+vec2(-.61,-.32))*.82;
     float side=p.x/r;
     float bend=.108*exp(-pow(abs(p.x)*8.2,3.1));
     float arc=abs(p.y-(p.y>0.?bend:-.79*bend));
@@ -151,7 +157,7 @@ export const voyage = /* glsl */ `
     float pulse=.64+.23*sin(t*1.43-r*12.)+.13*sin(t*.39);
     float jet=abs(p.x+.026*p.y*sin(p.y*16.-.86*t));
     float beam=exp(-jet/(.002+.083*abs(p.y)))*exp(-abs(p.y)*4.5);
-    vec3 bg=starlight(a+vec2(.48,.49))+nebula(a+vec2(.56,.08),vec3(.17,.33,.81),t);
+    vec3 bg=clearSky(a+vec2(.48,.49));
     bg+=vec3(.18,.87,.81)*(shell*.57+beam*(.42+.83*pulse));
     bg+=vec3(.45,.56,1.)*(beam*.33+shell*.36+exp(-r*15.)*.49);
     bg+=starSun(q,vec3(.47,.76,1.),.011)*(.91+.19*pulse);
@@ -189,15 +195,16 @@ export const voyage = /* glsl */ `
     if(destination>4.5)return lyra(a);
     if(destination>3.5)return umbra(a);
     vec2 axis=destination<1.5?vec2(-.34,.31):destination<2.5?vec2(.78,-.67):vec2(-.72,.65);
-    vec3 tone=destination<1.5?vec3(.576,.372,.44):destination<2.5?vec3(.19,.68,.71):vec3(.85,.29,.18);
-    vec3 bg=starlight(a+axis)*.93+nebula(a+axis,tone,t);
+    vec3 bg;
     vec2 orbit=vec2(.007*sin(t*.042),.004*sin(t*.055));
     if(destination<1.5){
+      bg=clearSky(a+axis);
       bg+=starSun(a-vec2(-.29,.095),vec3(1.,.77,.48),.010);
       bg=asterion(a,bg);
       return luna((a-orbit-vec2(-.193,-.028))/.027,normalize(vec3(-.64,.71,-.3)),bg);
     }
     if(destination<2.5){
+      bg=starlight(a+axis)*.93+nebula(a+axis,vec3(.19,.68,.71),t);
       bg+=starSun(a-vec2(.156,.09),vec3(.54,.89,1.),.007);
       bg=luna((a+orbit-vec2(.28,.042))/.042,normalize(vec3(-.93,.22,.35)),bg);
       vec2 x=(a-vec2(-.134,-.113))/.236;
@@ -219,6 +226,7 @@ export const voyage = /* glsl */ `
       bg=mix(bg,disk,1.-smoothstep(.995,1.005,d));
       return bg+vec3(.36,1.,.98)*rim;
     }
+    bg=clearSky(a+axis);
     vec2 binary=vec2(.004*sin(.059*t),.006*sin(.041*t));
     bg+=starSun(a-binary-vec2(-.172,.033),vec3(1.,.46,.18),.034);
     bg+=starSun(a+binary-vec2(-.089,.087),vec3(1.,.84,.65),.013);

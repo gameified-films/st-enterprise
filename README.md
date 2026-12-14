@@ -23,7 +23,7 @@ Scroll or press **+** and **−** to zoom. Press **0** or **Numpad 0** to restor
 
 Travel between Earth, Asterion’s rings, the ice moon Neris, the twin suns of Vesper, Umbra’s black hole, Lyra’s spiral galaxy and Caelum’s pulsar. Longer routes extend the cruise between the two warp effects. Reduced motion suppresses the camera roll and recoil.
 
-The windshield charts your destination from selection through arrival. Press **G** to hide or show the glass display. Try Sol to Neris to fly into a nebula. Return trips vary your angle and elevation above the saucer.
+The windshield charts your destination from selection through arrival. Press **G** to hide or show the glass display. Only Neris and Lyra have nebula crossings. Try Sol to Neris to fly through the clouds, or visit Umbra for a clear view of the black hole. Return trips vary your angle and elevation above the saucer.
 
 ### Game audio and recordings
 

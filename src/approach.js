@@ -1,3 +1,5 @@
+import { systems } from './course.js'
+
 // Arrival sights are fixed for the whole visit, including a cancelled departure.
 // The first track depends on the approach route. Revisits cycle the elevation.
 const tracks = [
@@ -39,7 +41,7 @@ const tracks = [
 ]
 export function approachFor(from, to, visits) {
   const [yaw, pitch] = tracks[to][(from + visits) % 3]
-  // Sol to Neris and Lyra enter a dense cloud on the first crossing.
-  const cloud = to !== 0 && (2 * from + to + visits) % 3 === 2
+  // Only routes into a nebula can pass through a foreground cloud bank.
+  const cloud = systems[to].nebula && (2 * from + to + visits) % 3 === 2
   return { yaw, pitch, cloud: cloud ? 1 : 0 }
 }
