@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#050a12">
   <link rel="icon" href="data:,">
-  <title>First Light · USS Enterprise</title>
+  <title>USS Enterprise · Game recordings</title>
   <style>
     *{box-sizing:border-box}
     :root{color-scheme:dark;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#050a12;color:#edf6ff}
@@ -45,15 +45,15 @@
 <body>
   <main>
     <header>
-      <div><small>USS ENTERPRISE · NCC-1701</small><h1>First Light</h1></div>
+      <div><small>USS ENTERPRISE · NCC-1701</small><h1>Recordings</h1></div>
       <select id="length" aria-label="Version">
-        <option value="42">Opening · 0:42</option>
+        <option value="42">First Light · 0:42</option>
         <option value="14">Entry · 0:14</option>
         <option value="30">Warp · 0:30</option>
       </select>
     </header>
     <div class="stage">
-      <video id="film" playsinline controls preload="metadata" poster="portrait.jpg" aria-label="First Light"></video>
+      <video id="film" playsinline controls preload="metadata" poster="portrait.jpg" aria-label="USS Enterprise opening"></video>
     </div>
     <nav aria-label="Video format">
       <button data-shape="portrait" aria-pressed="true">Portrait</button>
@@ -87,7 +87,7 @@
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.shape===shape)))
       film.dataset.shape=shape
       film.poster=version.value==='42'?shape+'.jpg':''
-      film.setAttribute('aria-label','First Light, '+shape+', '+version.value+' seconds')
+      film.setAttribute('aria-label','USS Enterprise, '+shape+', '+version.value+' seconds')
       direct.href=shape+'-'+version.value+'.mp4'
       film.src=direct.href
       film.onloadedmetadata=()=>{

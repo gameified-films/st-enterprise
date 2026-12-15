@@ -21,6 +21,6 @@ ffmpeg -y -loglevel error -framerate 24 -i "$ROOT/exterior/%04d.jpg" \
   -map '[film]' -map 2:a -c:v libx264 -preset fast -crf "${CRF:-19}" -g 48 -pix_fmt yuv420p \
   -color_trc bt709 -colorspace bt709 -color_primaries bt709 -c:a aac -b:a 256k \
   -metadata title="First Light" -metadata artist="Enterprise Bridge 01" \
-  -metadata comment="Music by Michael Giacchino, Enterprising Young Men (Star Trek, 2009). Earth, Moon and stars based on Solar System Scope maps under CC BY 4.0. https://www.solarsystemscope.com/textures/ https://creativecommons.org/licenses/by/4.0/" \
+  -metadata comment="Music by Michael Giacchino, Enterprising Young Men (2009 film score). Earth, Moon and stars based on Solar System Scope maps under CC BY 4.0. https://www.solarsystemscope.com/textures/ https://creativecommons.org/licenses/by/4.0/" \
   -movflags +faststart -t 28 "$OUTPUT"
 ffprobe -v error -show_entries stream=codec_name,width,height,duration,nb_frames -of compact "$OUTPUT"

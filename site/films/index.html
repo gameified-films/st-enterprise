@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050a13">
-<title>First Light · Films and downloads</title>
-<meta name="description" content="Watch or download three game recordings in widescreen, square or portrait. See the opening, step onto the bridge or warp to Vesper.">
+<title>USS Enterprise · Game recordings</title>
+<meta name="description" content="Watch or download First Light, bridge entry and the warp to Vesper in widescreen, square or portrait. Recorded in the unofficial USS Enterprise game.">
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:dark;background:#040914;color:#f2f8ff;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -22,7 +22,7 @@ header{margin-bottom:clamp(22px,5vh,52px)}
 .brand i{width:52px;height:1px;background:#9cd1ff88;box-shadow:0 0 5px #0c84ff}
 .bridge{display:flex;align-items:center;gap:9px;min-height:42px;padding:0 18px;border-radius:30px;border:1px solid #bfdfff47;background:#1122398a;font-size:.94rem;font-weight:550}
 .bridge:hover{background:#1b3454}
-h1{font-size:clamp(2.2rem,5.2vw,4.45rem);font-weight:400;text-transform:uppercase;letter-spacing:.145em;margin:0;line-height:1.1;background:linear-gradient(#8dbce3,#fff 40%,#c7dcf4 75%,#95b4da);background-clip:text;color:transparent}
+h1{font-size:clamp(1.5rem,6.1vw,4rem);font-weight:400;text-transform:uppercase;letter-spacing:.09em;margin:0;line-height:1.1;background:linear-gradient(#8dbce3,#fff 40%,#c7dcf4 75%,#95b4da);background-clip:text;color:transparent}
 p{margin:0;color:#aec3dc}
 section{margin-bottom:22px;align-items:flex-end}
 #now{font-size:.96rem;color:#c1d9ef;letter-spacing:.035em}
@@ -80,12 +80,12 @@ footer a{white-space:nowrap;border-bottom:1px solid #86aece77}
 <body>
 <main>
 <header><div class="brand"><b>U.S.S.</b><i></i>NCC–1701</div><a class="bridge" href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20 11 4Q12 2 13 4l8 16-9-5z"/></svg>Enter bridge</a></header>
-<section><h1>First Light</h1><p id="now">Widescreen · Opening · 0:42</p></section>
-<div class="player" id="screen"><video id="film" playsinline controls preload="metadata" poster="wide.jpg" aria-label="First Light, widescreen opening"></video></div>
+<section><h1>USS Enterprise</h1><p id="now">Widescreen · First Light · 0:42</p></section>
+<div class="player" id="screen"><video id="film" playsinline controls preload="metadata" poster="wide.jpg" aria-label="USS Enterprise, widescreen opening"></video></div>
 <p id="problem" role="status" hidden>Playback failed. Try downloading the MP4 below.</p>
 <div class="labels"><h2>Watch or download</h2><span>MP4 · Stereo</span></div>
 <div id="choices"></div>
-<footer><p>Unofficial Star Trek game recordings. Music by Michael Giacchino, “Enterprising Young Men”.</p><a href="/space/CREDITS.txt">Image credits</a></footer>
+<footer><p>Recordings from the unofficial USS Enterprise game. Music from “Enterprising Young Men” by Michael Giacchino.</p><a href="/space/CREDITS.txt">Image credits</a></footer>
 </main>
 <script src="/assets/playback.js"></script>
 <script>
@@ -114,7 +114,7 @@ for(const [id,slug,shape,detail] of formats){
   const file=title+'-'+slug+'-'+sec+'s.mp4'
   const group=document.createElement('div')
   group.className='variant'
-  const name=shape+' · '+cut+' · 0:'+sec
+  const name=shape+' · '+(sec===42?'First Light':cut)+' · 0:'+sec
   const label=shape+' '+cut+', '+sec+' seconds'
   group.innerHTML='<button aria-label="Play '+label+'" aria-pressed="false">'+play+cut+' '+sec+'s</button><a href="'+file+'" download="'+file+'" aria-label="Download '+label+'" title="Download '+label+'">'+save+'<span>Download</span></a>'
   const button=group.querySelector('button')
@@ -125,7 +125,7 @@ for(const [id,slug,shape,detail] of formats){
     current=group; group.classList.add('active');button.setAttribute('aria-pressed','true')
     screenBox.className='player '+id
     film.poster=sec===42?id+'.jpg':''
-    film.setAttribute('aria-label','First Light, '+label)
+    film.setAttribute('aria-label','USS Enterprise, '+label)
     document.querySelector('#problem').hidden=true
     ready=false
     now.textContent='Loading '+shape+'…'

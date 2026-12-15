@@ -1,7 +1,7 @@
 {
   "wide-42.mp4": {
     "remote": "First-Light-Widescreen-42s.mp4",
-    "sha256": "a340a86eb4b35a39f1394a9791f9a01c19fbad5bb17e34575b1c1e0c330815cf"
+    "sha256": "2c856991b77c7e8dcf79f8a6f7d8c795acf9bf486c80bb63ac0e31d8adb4188c"
   },
   "wide-14.mp4": {
     "remote": "Entry-Widescreen-14s.mp4",
@@ -13,7 +13,7 @@
   },
   "portrait-42.mp4": {
     "remote": "First-Light-Reels-9x16-42s.mp4",
-    "sha256": "185ff20b97e432b638df2c307eb2395a1343e7c8fccdccc072bd1e1d1ba81f80"
+    "sha256": "3b254c35d52095c2e9d5398f44e443aa167d58698968b64ebb41ba6725de6148"
   },
   "portrait-14.mp4": {
     "remote": "Entry-Reels-9x16-14s.mp4",
@@ -25,7 +25,7 @@
   },
   "square-42.mp4": {
     "remote": "First-Light-Square-1x1-42s.mp4",
-    "sha256": "de14239ad856094abe9c7c53837db91b09cb6a6e2c4c0da52ac87b3c12711130"
+    "sha256": "851daa807309285329076bfb4235711c65e9137f136cd4a7a2326432c80c0d87"
   },
   "square-14.mp4": {
     "remote": "Entry-Square-1x1-14s.mp4",

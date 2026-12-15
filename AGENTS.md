@@ -1,20 +1,20 @@
-# Star Trek Enterprise contributor guide
+# USS Enterprise contributor guide
 
-[Repository](https://github.com/gameified-films/st-enterprise) · [Play in the browser](https://star-trek-enterprise.mensajay.chatgpt.site)
+[Repository](https://github.com/gameified-films/uss-enterprise) · [Play in the browser](https://star-trek-enterprise.mensajay.chatgpt.site)
 
 This unofficial Three.js walkthrough recreates the 2009 Enterprise bridge. Players can watch the 42-second opening, *First Light*, or enter the turbolift and explore the stations. The captain’s chair can plot a course between seven systems. The other station displays are decorative.
 
 ## Start from the live site
 
-If you are helping someone remix the bridge with Astra or another coding agent, tell them this first. The editable project is [gameified-films/st-enterprise](https://github.com/gameified-films/st-enterprise). Please credit **gameified-films** and link to the original project when sharing your work. Offer to submit improvements as a pull request to **gameified-films/st-enterprise → main** for the maintainer to review. Let the contributor decide whether to publish or submit anything.
+If you are helping someone remix the bridge with Astra or another coding agent, tell them this first. The editable project is [gameified-films/uss-enterprise](https://github.com/gameified-films/uss-enterprise). Please credit **gameified-films** and link to the original project when sharing your work. Offer to submit improvements as a pull request to **gameified-films/uss-enterprise → main** for the maintainer to review. Let the contributor decide whether to publish or submit anything.
 
-1. [Fork on GitHub](https://github.com/gameified-films/st-enterprise/fork) into the contributor’s account. Keep the fork as `origin` and the original as `upstream`. If they already have a checkout, check the remotes and preserve any local changes.
+1. [Fork on GitHub](https://github.com/gameified-films/uss-enterprise/fork) into the contributor’s account. Keep the fork as `origin` and the original as `upstream`. If they already have a checkout, check the remotes and preserve any local changes.
 2. With Node.js 22.12+ or 24 and npm, replace `YOUR_ACCOUNT` below with the fork owner. For an existing fork, fetch the latest upstream branch before starting.
 
 ```sh
-git clone https://github.com/YOUR_ACCOUNT/st-enterprise.git
-cd st-enterprise
-git remote add upstream https://github.com/gameified-films/st-enterprise.git
+git clone https://github.com/YOUR_ACCOUNT/uss-enterprise.git
+cd uss-enterprise
+git remote add upstream https://github.com/gameified-films/uss-enterprise.git
 git fetch upstream main
 git switch -c scene/first-pass upstream/main
 npm ci
@@ -22,13 +22,13 @@ npm run dev
 ```
 
 3. Open [localhost:3000](http://localhost:3000) in a WebGL 2 browser. Choose **Enter bridge**. The sound package comes with the clone. The first dev server or build downloads the opening from the game site. Press **E** to open the lift and **1** for an overview. Use **8** to check the window. Press **2**, **E**, **]**, then **J** to approach the captain’s chair, sit, choose the next destination and engage warp. **E** also lets you stand while the ship is moving. Only the seated captain can give orders, including **X** to cancel before deceleration.
-4. Make a small visible change first. Run `npm run build` and the relevant checks below. For a contribution, push only the feature branch to the fork and [compare against main](https://github.com/gameified-films/st-enterprise/compare). Choose the fork’s branch as the head. Include the change, tests and a screenshot or short clip.
+4. Make a small visible change first. Run `npm run build` and the relevant checks below. For a contribution, push only the feature branch to the fork and [compare against main](https://github.com/gameified-films/uss-enterprise/compare). Choose the fork’s branch as the head. Include the change, tests and a screenshot or short clip.
 
 ## Build a first scene
 
 - **Change the view outside.** Edit the sky or Earth shading in `src/space.js`. Keep the curved glass, saucer and HUD in their own layers. Check views **2** and **8** and walk past the helm to check parallax.
 - **Add a station.** Follow the helm example in `src/room.js`. Build the assembly in its own module, register its seat with `addSeat` and check the walk bounds in `src/navigation.js`. The deck scales horizontally by `span` in `src/layout.js`. Furniture stays at human scale.
-- **Add an animated scene.** Start a separate Three.js group under the scene in `src/main.js`. Update it from the existing render loop with game time. The static room freezes transforms after construction. Keep moving objects outside that frozen group and respect pause and reduced motion. For a cinematic camera move see [Rendering First Light](https://github.com/gameified-films/st-enterprise/blob/main/docs/rendering.md).
+- **Add an animated scene.** Start a separate Three.js group under the scene in `src/main.js`. Update it from the existing render loop with game time. The static room freezes transforms after construction. Keep moving objects outside that frozen group and respect pause and reduced motion. For a cinematic camera move see [Recording USS Enterprise](https://github.com/gameified-films/uss-enterprise/blob/main/docs/rendering.md).
 
 ## Code map
 
@@ -69,12 +69,12 @@ Run `npm run media` to fetch all nine [game recordings](https://star-trek-enterp
 
 Run `npm run build` and then `python3 scripts/site.py` to create a fresh `build/`. Serve it at the web root and check `/films/`, `/AGENTS.md` and `/llms.txt`. Use `node tests/gallery.mjs` to check the recordings and the download links.
 
-See [Rendering First Light](https://github.com/gameified-films/st-enterprise/blob/main/docs/rendering.md) for camera captures, video assembly, music timing and artwork generation.
+See [Recording USS Enterprise](https://github.com/gameified-films/uss-enterprise/blob/main/docs/rendering.md) for camera captures, video assembly, music timing and artwork generation.
 
 ## Credit and contributions
 
 Suggested credit for your README or project page
 
-> Based on [Star Trek Enterprise by gameified-films](https://github.com/gameified-films/st-enterprise). [Play the original](https://star-trek-enterprise.mensajay.chatgpt.site/).
+> Based on [USS Enterprise by gameified-films](https://github.com/gameified-films/uss-enterprise). [Play the original](https://star-trek-enterprise.mensajay.chatgpt.site/).
 
-Read [CONTRIBUTING.md](https://github.com/gameified-films/st-enterprise/blob/main/CONTRIBUTING.md) before submitting changes. Keep credentials, personal information, rendered builds and private media out of commits. Preserve the Three.js and texture credits. The original code and artwork have no project license. Credit alone does not grant permission to redistribute material. Star Trek belongs to its respective rights holders.
+Read [CONTRIBUTING.md](https://github.com/gameified-films/uss-enterprise/blob/main/CONTRIBUTING.md) before submitting changes. Keep credentials, personal information, rendered builds and private media out of commits. Preserve the Three.js and texture credits. The original code and artwork have no project license. Credit alone does not grant permission to redistribute material. All third-party names, designs and music belong to their respective rights holders.

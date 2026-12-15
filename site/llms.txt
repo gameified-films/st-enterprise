@@ -1,15 +1,15 @@
-# First Light · Star Trek Enterprise
+# USS Enterprise
 
 > An unofficial Three.js bridge walkthrough by gameified-films. Start a new scene or modify the game from the editable source. Git includes the full game audio package. Dev and build fetch the opening from the original site. Use `npm run media` for all nine exports.
 
 ## Start here
 
-- [Agent and contributor guide](https://star-trek-enterprise.mensajay.chatgpt.site/AGENTS.md) — setup commands, scene ideas, code map, media and checks
-- [Source on GitHub](https://github.com/gameified-films/st-enterprise) — use the current main branch
-- [Create a fork](https://github.com/gameified-films/st-enterprise/fork) — work in a feature branch in your own fork
-- [Contribution guide](https://github.com/gameified-films/st-enterprise/blob/main/CONTRIBUTING.md) — credit and review process
-- [Game recordings](https://star-trek-enterprise.mensajay.chatgpt.site/films/) — opening, bridge entry and warp to Vesper
+- [Agent and contributor guide](/AGENTS.md) — setup commands, scene ideas, code map, media and checks
+- [Source on GitHub](https://github.com/gameified-films/uss-enterprise) — use the current main branch
+- [Create a fork](https://github.com/gameified-films/uss-enterprise/fork) — work in a feature branch in your own fork
+- [Contribution guide](https://github.com/gameified-films/uss-enterprise/blob/main/CONTRIBUTING.md) — credit and review process
+- [Game recordings](/films/) — opening, bridge entry and warp to Vesper
 
 ## Share changes
 
-Please remind contributors to credit gameified-films and link to the original project. Offer to open a pull request from their fork to gameified-films/st-enterprise on main for maintainer review. Keep private media out of commits. Check permissions before redistributing material.
+Please remind contributors to credit gameified-films and link to the original project. Offer to open a pull request from their fork to gameified-films/uss-enterprise on main for maintainer review. Keep private media out of commits. Check permissions before redistributing material.

@@ -1,4 +1,4 @@
-# Recording First Light and rebuilding the game audio
+# Recording USS Enterprise and rebuilding the game audio
 
 The videos in the gallery are recordings of this game. The opening uses the ship model, bridge geometry and timed camera paths in `cinematic/`. No footage from the movie is spliced into the game recordings.
 
@@ -78,7 +78,7 @@ To get a complete gallery without rendering, run `npm run media`. To publish you
 
 Opening the doors in the walkthrough plays the local recording from 1:30.90 to 1:44 once with a 200 ms fade-in. The final 3.6 seconds fade smoothly into the ship ambience. This excerpt ships in `public/arrival.m4a`.
 
-The opening uses an excerpt of Michael Giacchino’s “Enterprising Young Men” from the 2009 *Star Trek* soundtrack. The local album recording provides all the music. A separate audio reference was used to check timing. Both source MP3s stay outside Git.
+The opening uses an excerpt of Michael Giacchino’s “Enterprising Young Men” from the original 2009 score. The local album recording provides all the music. A separate audio reference was used to check timing. Both source MP3s stay outside Git.
 
 The edit starts around 33.74 seconds into the album track. A pitch-preserving tempo adjustment and five crossfades align the instrumental with the first 28 seconds of the reference. The door panels move from 16.83 to 17.89 seconds, halfway open on the 17.36-second accent. The extended score repeats two beats at 32.27 seconds and uses the last drum hit from the same album track for the bow reveal. The nacelle hum, indicator chime, door motors, stops, cabin ambience and glass crossing are synthesized separately. To check the encoded music against the audio reference starting at 0:36, run `python3 cinematic/verify-sync.py "/path/to/clip.mp3" public/opening.mp4`. This measures the 39 seconds shared by the reference and the game recording.
 

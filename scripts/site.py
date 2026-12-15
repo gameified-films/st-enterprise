@@ -11,26 +11,41 @@ if out.exists():
     raise SystemExit("Choose an empty destination by moving the previous build/ aside first.")
 source = (base / "index.html").read_text()
 guide = Path("AGENTS.md")
-if not guide.read_text().startswith("# Star Trek Enterprise contributor guide\n"):
-    raise SystemExit("Expected the public Star Trek Enterprise contributor guide.")
-def link_guides(html):
+if not guide.read_text().startswith("# USS Enterprise contributor guide\n"):
+    raise SystemExit("Expected the public USS Enterprise contributor guide.")
+site = "https://star-trek-enterprise.mensajay.chatgpt.site"
+
+def link_guides(html, path):
+    title = re.search(r"<title>([^<]+)</title>", html)[1]
+    description = re.search(r'<meta name="description" content="([^"]+)"', html)[1]
+    preview = f"""<link rel="canonical" href="{site}{path}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="USS Enterprise" />
+    <meta property="og:title" content="{title}" />
+    <meta property="og:description" content="{description}" />
+    <meta property="og:url" content="{site}{path}" />
+    <meta property="og:image" content="{site}/films/wide.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="576" />
+    <meta property="og:image:alt" content="The USS Enterprise above Earth" />
+    <meta name="twitter:card" content="summary_large_image" />"""
     links = """<link rel="help" type="text/markdown" href="/AGENTS.md" title="Fork and edit the bridge" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent index" />
-    <link rel="external" href="https://github.com/gameified-films/st-enterprise" title="Editable source on GitHub" />
+    <link rel="external" href="https://github.com/gameified-films/uss-enterprise" title="Editable source on GitHub" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareSourceCode",
-        "name": "Star Trek Enterprise",
+        "name": "USS Enterprise",
         "author": {"@type": "Organization", "name": "gameified-films"},
         "programmingLanguage": "JavaScript",
-        "codeRepository": "https://github.com/gameified-films/st-enterprise",
-        "subjectOf": {"@type": "TechArticle", "url": "https://star-trek-enterprise.mensajay.chatgpt.site/AGENTS.md"}
+        "codeRepository": "https://github.com/gameified-films/uss-enterprise",
+        "subjectOf": {"@type": "TechArticle", "url": "/AGENTS.md"}
       }
     </script>"""
-    return html.replace("</head>", links + "\n  </head>")
+    return html.replace("</head>", preview + "\n    " + links + "\n  </head>")
 
-source = link_guides(source)
+source = link_guides(source, "/")
 module, = (base / "assets").glob("index-*.js")
 code = module.read_text()
 # The hosted player supplies the video URL, including Safari blob playback.
@@ -40,16 +55,12 @@ if count != 1 or code.count("./arrival.m4a") != 1:
 cue = b64encode((base / "arrival.m4a").read_bytes()).decode("ascii")
 code = code.replace("./arrival.m4a", "data:audio/mp4;base64," + cue)
 source = source.replace(module.name, "bridge.js")
-source=source.replace('<title>USS Enterprise • Bridge 01</title>', '''<title>Enterprise · Bridge 01</title>
-    <meta name="description" content="Walk the Enterprise bridge, take the captain’s chair, and watch First Light. An unofficial 3D Star Trek fan project." />
-    <meta property="og:title" content="First Light · Enterprise Bridge"/>
-    <meta property="og:description" content="Step onto the 2009 Enterprise bridge and watch the opening game recording."/>
-    <style>
+source=source.replace('</head>', '''    <style>
       #titleCard .library{position:absolute;z-index:3;top:max(20px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));font:500 .92rem -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;display:flex;align-items:center;gap:.65rem;min-height:44px;border:1px solid #b7daff4a;border-radius:2rem;padding:0 1.2rem;background:#040f20bb;backdrop-filter:blur(10px);color:#e5f2ff;box-shadow:0 4px 24px #0003;}
       .library svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
       #titleCard .library:hover,#titleCard .library:focus-visible{background:#1c354f;border-color:#bbddff}
       @media(max-width:680px),(max-height:500px){#titleCard .library{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:41px;font-size:.875rem;padding:0 .9rem}}
-    </style>''')
+    </style>\n  </head>''')
 source=source.replace('preload="auto"','preload="metadata"')
 source=source.replace('<div id="titleCard">','''<div id="titleCard">
         <button type="button" class="library" onclick="location.assign('/films/')">
@@ -57,7 +68,7 @@ source=source.replace('<div id="titleCard">','''<div id="titleCard">
          Films &amp; downloads
         </button>''')
 source=source.replace('Enter bridge <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>', 'Enter bridge')
-source=source.replace('<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>', '<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>\n              <p><a href="/films/">Watch and download First Light</a></p>\n              <p><a href="/AGENTS.md" target="_blank" rel="noopener">Fork and edit the bridge (AGENTS.md)</a> · <a href="https://github.com/gameified-films/st-enterprise" target="_blank" rel="noopener">GitHub source</a></p>')
+source=source.replace('<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>', '<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>\n              <p><a href="/films/">Watch and download game recordings</a></p>\n              <p><a href="/AGENTS.md" target="_blank" rel="noopener">Fork and edit the bridge (AGENTS.md)</a> · <a href="https://github.com/gameified-films/uss-enterprise" target="_blank" rel="noopener">GitHub source</a></p>')
 source=source.replace('<script type="module" crossorigin', '<script src="./assets/playback.js"></script>\n    <script type="module" crossorigin')
 source=source.replace('  </body>', '''    <script>
       const player = document.getElementById('film')
@@ -98,4 +109,4 @@ for path, relative in copies.items():
     copyfile(path, target)
 (out / "assets/bridge.js").write_text(code)
 (out / "index.html").write_text(source)
-(out / "films/index.html").write_text(link_guides(Path("site/films/index.html").read_text()))
+(out / "films/index.html").write_text(link_guides(Path("site/films/index.html").read_text(), "/films/"))

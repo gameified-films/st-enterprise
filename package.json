@@ -1,7 +1,7 @@
 {
-  "name": "bridge-01",
+  "name": "uss-enterprise",
   "version": "1.0.0",
-  "description": "An interactive uncrewed bridge in Three.js",
+  "description": "An unofficial, interactive 3D walkthrough of the USS Enterprise bridge built with Three.js",
   "scripts": {
     "test": "node tests/tour.mjs",
     "media": "node scripts/media.mjs --gallery",
