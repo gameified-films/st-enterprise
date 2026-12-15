@@ -1,6 +1,6 @@
-# Star Trek Enterprise
+# USS Enterprise
 
-**[Play Star Trek Enterprise](https://star-trek-enterprise.mensajay.chatgpt.site)** · [Watch or download the game recordings](https://star-trek-enterprise.mensajay.chatgpt.site/films/)
+**[Play USS Enterprise](https://star-trek-enterprise.mensajay.chatgpt.site)** · [Watch or download the game recordings](https://star-trek-enterprise.mensajay.chatgpt.site/films/)
 
 Step out of the turbolift, explore the stations and take the captain’s chair in this unofficial 3D walkthrough of the 2009 Enterprise bridge.
 
@@ -57,8 +57,8 @@ Fork the repository, create a branch, test your changes and open a pull request 
 
 ## Credits
 
-Please credit [gameified-films](https://github.com/gameified-films/st-enterprise) and link to this project when sharing it.
+Please credit [gameified-films](https://github.com/gameified-films/uss-enterprise) and link to this project when sharing it.
 
 - Planet and sky maps by [Solar System Scope](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [sources and adaptations](public/space/CREDITS.txt).
-- Built with [Three.js](public/THREE-LICENSE.txt). The live edition features “Enterprising Young Men” by Michael Giacchino from *Star Trek* (2009). The included entrance cue is an excerpt. The full album track, source uploads and exported videos stay outside Git. Rights to the music remain with the rights holders.
-- Star Trek belongs to its respective rights holders. The original project code and artwork have no license. Third-party terms still apply.
+- Built with [Three.js](public/THREE-LICENSE.txt). The live edition features “Enterprising Young Men” by Michael Giacchino from the original 2009 score. The included entrance cue is an excerpt. The full album track, source uploads and exported videos stay outside Git. Rights to the music remain with the rights holders.
+- All third-party names, designs and music belong to their respective rights holders. The original project code and artwork have no license. Third-party terms still apply.
