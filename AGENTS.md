@@ -1,6 +1,6 @@
 # USS Enterprise contributor guide
 
-[Repository](https://github.com/gameified-films/uss-enterprise) · [Play in the browser](https://star-trek-enterprise.mensajay.chatgpt.site)
+[Repository](https://github.com/gameified-films/uss-enterprise) · [Play in the browser](https://uss-enterprise.mensajay.chatgpt.site)
 
 This unofficial Three.js walkthrough recreates the 2009 Enterprise bridge. Players can watch the 42-second opening, *First Light*, or enter the turbolift and explore the stations. The captain’s chair can plot a course between seven systems. The other station displays are decorative.
 
@@ -65,7 +65,7 @@ The game works without the exported videos. Git includes all runtime sound effec
 
 `npm run dev` and `npm run build` fetch the 42-second H.264/AAC opening from the live game into `public/opening.mp4` if it is missing. The helper verifies downloads, keeps user-supplied overrides and updates its own cached copies when the manifest changes. Use `BRIDGE_MEDIA=off` to skip the network request. The bridge works offline without a video.
 
-Run `npm run media` to fetch all nine [game recordings](https://star-trek-enterprise.mensajay.chatgpt.site/films/) into `public/watch/`. The names start with `wide`, `square` or `portrait`. First Light ends in `-42.mp4`, bridge entry in `-14.mp4` and the flight to Vesper in `-30.mp4`. The paths and SHA-256 checksums live in `scripts/recordings.json`. Leave exported MP4s out of commits.
+Run `npm run media` to fetch all nine [game recordings](https://uss-enterprise.mensajay.chatgpt.site/films/) into `public/watch/`. The names start with `wide`, `square` or `portrait`. First Light ends in `-42.mp4`, bridge entry in `-14.mp4` and the flight to Vesper in `-30.mp4`. The paths and SHA-256 checksums live in `scripts/recordings.json`. Leave exported MP4s out of commits.
 
 Run `npm run build` and then `python3 scripts/site.py` to create a fresh `build/`. Serve it at the web root and check `/films/`, `/AGENTS.md` and `/llms.txt`. Use `node tests/gallery.mjs` to check the recordings and the download links.
 
@@ -75,6 +75,6 @@ See [Recording USS Enterprise](https://github.com/gameified-films/uss-enterprise
 
 Suggested credit for your README or project page
 
-> Based on [USS Enterprise by gameified-films](https://github.com/gameified-films/uss-enterprise). [Play the original](https://star-trek-enterprise.mensajay.chatgpt.site/).
+> Based on [USS Enterprise by gameified-films](https://github.com/gameified-films/uss-enterprise). [Play the original](https://uss-enterprise.mensajay.chatgpt.site/).
 
 Read [CONTRIBUTING.md](https://github.com/gameified-films/uss-enterprise/blob/main/CONTRIBUTING.md) before submitting changes. Keep credentials, personal information, rendered builds and private media out of commits. Preserve the Three.js and texture credits. The original code and artwork have no project license. Credit alone does not grant permission to redistribute material. All third-party names, designs and music belong to their respective rights holders.
