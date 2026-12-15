@@ -13,7 +13,7 @@ source = (base / "index.html").read_text()
 guide = Path("AGENTS.md")
 if not guide.read_text().startswith("# USS Enterprise contributor guide\n"):
     raise SystemExit("Expected the public USS Enterprise contributor guide.")
-site = "https://star-trek-enterprise.mensajay.chatgpt.site"
+site = "https://uss-enterprise.mensajay.chatgpt.site"
 
 def link_guides(html, path):
     title = re.search(r"<title>([^<]+)</title>", html)[1]

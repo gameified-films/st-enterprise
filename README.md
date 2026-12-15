@@ -1,6 +1,6 @@
 # USS Enterprise
 
-**[Play USS Enterprise](https://star-trek-enterprise.mensajay.chatgpt.site)** · [Watch or download the game recordings](https://star-trek-enterprise.mensajay.chatgpt.site/films/)
+**[Play USS Enterprise](https://uss-enterprise.mensajay.chatgpt.site)** · [Watch or download the game recordings](https://uss-enterprise.mensajay.chatgpt.site/films/)
 
 Step out of the turbolift, explore the stations and take the captain’s chair in this unofficial 3D walkthrough of the 2009 Enterprise bridge.
 
@@ -29,15 +29,15 @@ The windshield charts your destination from selection through arrival. Press **G
 
 The repository includes all ten original WAVs, the sound synthesis scripts and the 13.1-second music cue that plays when the lift opens. Both direct clones and forks get these with Git.
 
-The MP4s are recordings of the game, captured with scripted cameras. On first use, `npm run dev` or `npm run build` downloads the opening from the [live site](https://star-trek-enterprise.mensajay.chatgpt.site/films/) and verifies it before saving it as `public/opening.mp4`. Local replacements take precedence. Set `BRIDGE_MEDIA=off` to skip the download. The bridge, warp and in-game audio work without a video.
+The MP4s are recordings of the game, captured with scripted cameras. On first use, `npm run dev` or `npm run build` downloads the opening from the [live site](https://uss-enterprise.mensajay.chatgpt.site/films/) and verifies it before saving it as `public/opening.mp4`. Local replacements take precedence. Set `BRIDGE_MEDIA=off` to skip the download. The bridge, warp and in-game audio work without a video.
 
 The gallery has three recordings in widescreen, square and Reels formats.
 
 | Recording | Length | What happens |
 | --- | --- | --- |
-| [First Light](https://star-trek-enterprise.mensajay.chatgpt.site/films/?cut=42) | 42 s | Approach the ship, tour the bridge and fly out over the saucer. |
-| [Entry](https://star-trek-enterprise.mensajay.chatgpt.site/films/?cut=14) | 14 s | Open the lift, walk to the captain’s chair and sit down. |
-| [Warp](https://star-trek-enterprise.mensajay.chatgpt.site/films/?cut=30) | 30 s | Set a course for Vesper, stand up and watch the turn and arrival from the helm. |
+| [First Light](https://uss-enterprise.mensajay.chatgpt.site/films/?cut=42) | 42 s | Approach the ship, tour the bridge and fly out over the saucer. |
+| [Entry](https://uss-enterprise.mensajay.chatgpt.site/films/?cut=14) | 14 s | Open the lift, walk to the captain’s chair and sit down. |
+| [Warp](https://uss-enterprise.mensajay.chatgpt.site/films/?cut=30) | 30 s | Set a course for Vesper, stand up and watch the turn and arrival from the helm. |
 
 Run `npm run media` to fetch all nine MP4s for a local gallery. Then use `npm run build` and `python3 scripts/site.py` with an empty output path to create `build/`. The recordings stay in ignored folders. Each download is checked against `scripts/recordings.json`.
 
@@ -45,7 +45,7 @@ See [Recording and sound tools](docs/rendering.md) for the capture workflow and 
 
 ## Edit the experience
 
-Point Astra or another coding agent to the [live site](https://star-trek-enterprise.mensajay.chatgpt.site/), its [agent index](https://star-trek-enterprise.mensajay.chatgpt.site/llms.txt) or [AGENTS.md](AGENTS.md). The guide covers forking, media setup, scene examples, tests and credit.
+Point Astra or another coding agent to the [live site](https://uss-enterprise.mensajay.chatgpt.site/), its [agent index](https://uss-enterprise.mensajay.chatgpt.site/llms.txt) or [AGENTS.md](AGENTS.md). The guide covers forking, media setup, scene examples, tests and credit.
 
 Example request
 

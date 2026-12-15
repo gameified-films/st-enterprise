@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import * as http from 'node:http'
 import { dirname } from 'node:path'
 
-const site = 'https://star-trek-enterprise.mensajay.chatgpt.site'
+const site = 'https://uss-enterprise.mensajay.chatgpt.site'
 const media = JSON.parse(readFileSync(new URL('./recordings.json', import.meta.url), 'utf8'))
 const complete = process.argv.includes('--gallery')
 const opening = 'wide-42.mp4'
