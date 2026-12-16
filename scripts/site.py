@@ -56,17 +56,44 @@ cue = b64encode((base / "arrival.m4a").read_bytes()).decode("ascii")
 code = code.replace("./arrival.m4a", "data:audio/mp4;base64," + cue)
 source = source.replace(module.name, "bridge.js")
 source=source.replace('</head>', '''    <style>
-      #titleCard .library{position:absolute;z-index:3;top:max(20px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));font:500 .92rem -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;display:flex;align-items:center;gap:.65rem;min-height:44px;border:1px solid #b7daff4a;border-radius:2rem;padding:0 1.2rem;background:#040f20bb;backdrop-filter:blur(10px);color:#e5f2ff;box-shadow:0 4px 24px #0003;}
-      .library svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
-      #titleCard .library:hover,#titleCard .library:focus-visible{background:#1c354f;border-color:#bbddff}
-      @media(max-width:680px),(max-height:500px){#titleCard .library{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:41px;font-size:.875rem;padding:0 .9rem}}
+      .title-links{
+        position:absolute;z-index:3;top:max(20px,env(safe-area-inset-top));
+        right:max(24px,env(safe-area-inset-right));left:max(24px,env(safe-area-inset-left));
+        display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;
+      }
+      .title-links > *{
+        font:500 .92rem -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+        display:flex;align-items:center;justify-content:center;gap:.65rem;
+        min-height:44px;padding:0 1.2rem;white-space:nowrap;text-decoration:none;
+        color:#e5f2ff;background:#040f20bb;border:1px solid #b7daff4a;border-radius:2rem;
+        backdrop-filter:blur(10px);box-shadow:0 4px 24px #0003;transition:background .18s;
+      }
+      .title-links svg{width:18px;height:18px;stroke-width:1.6}
+      .title-links a svg{fill:currentColor;stroke:none}
+      .title-links > :is(:hover,:focus-visible){background:#1c354f;border-color:#bbddff}
+      .title-links > :focus-visible{outline:2px solid #8bd8ff;outline-offset:2px}
+      @media(max-width:680px),(max-height:500px){
+        .title-links{right:max(12px,env(safe-area-inset-right));left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));gap:8px}
+        .title-links > *{font-size:.875rem;gap:.45rem;padding:0 .8rem}
+      }
+      @media(max-width:420px){
+        .title-links{justify-content:center}
+        .title-links > *{padding:0 .6rem;gap:.35rem}
+      }
+      @media(max-width:374px){.title-links svg{display:none}}
     </style>\n  </head>''')
 source=source.replace('preload="auto"','preload="metadata"')
 source=source.replace('<div id="titleCard">','''<div id="titleCard">
-        <button type="button" class="library" onclick="location.assign('/films/')">
-         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>
-         Clips &amp; downloads
-        </button>''')
+        <nav class="title-links" aria-label="Project links">
+          <a href="https://github.com/gameified-films/uss-enterprise" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+            View on GitHub
+          </a>
+          <button type="button" class="library" onclick="location.assign('/films/')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>
+            Clips &amp; downloads
+          </button>
+        </nav>''')
 source=source.replace('Enter bridge <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>', 'Enter bridge')
 source=source.replace('<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>', '<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>\n              <p><a href="/films/">Watch and download game recordings</a></p>\n              <p><a href="/AGENTS.md" target="_blank" rel="noopener">Fork and edit the bridge (AGENTS.md)</a> · <a href="https://github.com/gameified-films/uss-enterprise" target="_blank" rel="noopener">GitHub source</a></p>')
 source=source.replace('<script type="module" crossorigin', '<script src="./assets/playback.js"></script>\n    <script type="module" crossorigin')
@@ -83,7 +110,7 @@ source=source.replace('  </body>', '''    <script>
       }, () => { document.getElementById('mediaError').hidden = false })
     </script>
   </body>''')
-source=source.replace('src="./assets/bridge.js"','src="./assets/bridge.js?v=13"')
+source=source.replace('src="./assets/bridge.js"','src="./assets/bridge.js?v=19"')
 
 copies = {
     guide: "AGENTS.md",

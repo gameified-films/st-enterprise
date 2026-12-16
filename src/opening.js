@@ -211,14 +211,14 @@ export function setupOpening(inspection) {
         return
       }
       // Capture bridge shortcuts while the movie owns the keyboard. Let
-      // native button and range handling work normally for keyboard users.
+      // links, buttons and range inputs handle their own activation keys.
       event.stopImmediatePropagation()
       const key = event.code
       if (key === 'Tab') {
         wake()
         return
       }
-      if (event.target.closest?.('button,input') && ['Space', 'Enter', 'NumpadEnter'].includes(key)) return
+      if (event.target.closest?.('a[href],button,input') && ['Space', 'Enter', 'NumpadEnter'].includes(key)) return
       if (key === 'Escape') {
         if (!card.hidden || event.repeat) return
         enter()
