@@ -1,0 +1,121 @@
+import * as T from 'three'
+import { raider } from './raider.js'
+import { effects } from './effects.js'
+import { chargeTime, charging, maxScars } from './encounter.js'
+
+// Make an offscreen sky covering a fixed forward cone. The eye translates
+// with the player, while the axes stay with the hull. The glass samples the
+// same projective rays, before mirror reflections and cabinet occlusion.
+const aspect = 2.4,
+  halfHeight = 0.34
+// Kept separate from the sunlight through the window. The overhead
+// alert lamps reflect in the consoles and fade as the ship recovers.
+export const alertLamps = { value: 0 }
+export const combatUniforms = {
+  skirmish: { value: null },
+  combatDepth: { value: null },
+  combatClip: { value: new T.Vector2() },
+  battleTime: { value: -1 },
+  indicators: { value: 0 },
+  combatFov: { value: new T.Vector2(0.5 / (aspect * halfHeight), 0.5 / halfHeight) },
+  raider: { value: new T.Vector4() },
+  shock: { value: new T.Vector4() },
+  impulseOffset: { value: new T.Vector2() },
+  attack: { value: new T.Vector3() },
+  defense: { value: 0 },
+  wounds: { value: 0 },
+  scars: { value: Array.from({ length: maxScars }, () => new T.Vector4()) },
+}
+function makeScene(renderer) {
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera((360 * Math.atan(halfHeight)) / Math.PI, aspect, 0.5, 600)
+  const model = raider()
+  scene.add(model)
+  const draw = effects(scene, model)
+  const buffer = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType) })
+  combatUniforms.combatClip.value.set(camera.near, camera.far)
+  combatUniforms.combatDepth.value = buffer.depthTexture
+  const bg = new T.Color()
+  // Queue compilation during the turn without clearing or drawing the
+  // player’s canvas. Unsupported drivers still compile on the first draw.
+  if (renderer.extensions.has('KHR_parallel_shader_compile')) renderer.compileAsync(scene, camera)
+  return function render(eye, s, quick, flare) {
+    const height = quick ? 320 : Math.min(1050, Math.max(540, Math.round(renderer.domElement.height * 0.98)))
+    buffer.setSize(Math.ceil(height * aspect), height)
+    camera.position.copy(eye.position)
+    draw(s, camera, flare)
+    const previous = renderer.getRenderTarget()
+    const alpha = renderer.getClearAlpha()
+    renderer.getClearColor(bg)
+    try {
+      renderer.setRenderTarget(buffer)
+      renderer.setClearColor(0, 0)
+      renderer.render(scene, camera)
+    } finally {
+      renderer.setRenderTarget(previous)
+      renderer.setClearColor(bg, alpha)
+    }
+    return buffer.texture
+  }
+}
+
+let draw
+export function prepareEncounter(renderer) {
+  draw ??= makeScene(renderer)
+}
+
+export function drawEncounter(renderer, camera, s, quick, reduced, flare, hud, spill) {
+  const u = combatUniforms
+  u.battleTime.value = s ? s.time : -1
+  u.wounds.value = s ? s.scars.length : 0
+  alertLamps.value = 0
+  u.impulseOffset.value.set(0, 0)
+  if (!s) return
+  const t = s.time
+  const coast = s.phase === 'retreat' ? Math.exp(1.4 * (s.end - t)) : 1
+  u.impulseOffset.value.set(s.x * 0.00205 * coast, s.forward * 0.0034 * coast)
+  const alert =
+    s.phase === 'victory'
+      ? Math.max(0, 1 - (t - s.end) * 0.8)
+      : s.phase === 'retreat'
+        ? Math.max(0, 1 - (t - s.end) * 0.15)
+        : 1
+  const strength = reduced ? 0.61 : 0.63 + 0.27 * Math.cos(t * 3.44)
+  alertLamps.value = alert * Math.min(1, strength + 0.17 * (1 - s.hull * 0.01))
+  for (const [i, p] of s.scars.entries()) u.scars.value[i].set(p.x, p.z, p.scale, t - p.born)
+  const target = s.target
+  u.raider.value.set(target.x, target.y, target.z, s.end ? 0 : s.visibility)
+  u.indicators.value = hud ? 0.92 : 0
+  u.attack.value.set(
+    s.enemyShield * 0.01,
+    s.enemyHull * 0.01,
+    charging(s) ? (s.nextVolley - t) / chargeTime : -1,
+  )
+  u.defense.value = Math.min(1, s.guard * 3)
+  u.shock.value.w = 2
+  const energy = reduced ? 0.22 : 1
+  for (const e of s.events) {
+    const age = t - e.born
+    if (age > 1.6) continue
+    if (e.kind === 'shield') u.shock.value.set(e.point.x, e.point.y, e.point.z, age)
+    const flash = energy * Math.exp(-age * 5)
+    if (e.kind === 'breach' || e.kind === 'victory' || e.kind === 'defeat') {
+      spill.x += flash * 1.13
+      spill.y += flash * 0.25
+    }
+    if (e.kind === 'phaser') {
+      spill.x += flash * 0.38
+      spill.y += flash * 0.09
+    }
+    if (e.kind === 'shield' || e.kind === 'torpedo') {
+      spill.z += flash * 0.95
+      spill.y += flash * 0.46
+    }
+  }
+  spill.z += 0.19 * u.defense.value
+  // Multiple blasts can overlap within one frame. Keep specular highlights
+  // and plating legible even during a chain reaction at point blank range.
+  spill.clampScalar(0, 1.26)
+  prepareEncounter(renderer)
+  u.skirmish.value = draw(camera, s, quick, flare && !reduced ? 1 : 0)
+}

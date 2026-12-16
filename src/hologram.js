@@ -35,7 +35,35 @@ function chart(c, target) {
   c.rotate(-0.35)
   arc(0, 0, 109, 109, ice, 5, 0.1, 1.9)
   arc(0, 0, 109, 109, accent, 5, 3.25, 5.06)
-  if (target === 3) {
+  if (systems[target].hostile) {
+    // The hot planet, two satellites and a hazard marker span one tag.
+    c.rotate(0.35)
+    const gradient = c.createLinearGradient(0, -66, 0, 67)
+    gradient.addColorStop(0, '#ffe39e')
+    gradient.addColorStop(0.32, accent)
+    gradient.addColorStop(1, '#602035aa')
+    arc(-14, 4, 65, 65, accent, 5)
+    c.fillStyle = gradient
+    c.fill()
+    for (let i = 0; i < 4; i++) {
+      arc(-14, 4, 65, 10 + i * 13, '#ffc7a49c', 3)
+    }
+    sun(72, -39, 14, ice)
+    sun(87, -7, 6, accent)
+    c.beginPath()
+    c.moveTo(-14, -45)
+    c.lineTo(33, 39)
+    c.lineTo(-61, 39)
+    c.closePath()
+    c.fillStyle = '#371321'
+    c.fill()
+    c.lineWidth = 5
+    c.strokeStyle = '#fff3bd'
+    c.stroke()
+    c.fillStyle = '#fff6cd'
+    c.fillRect(-18, -19, 8, 31)
+    c.fillRect(-18, 19, 8, 8)
+  } else if (target === 3) {
     arc(0, 0, 106, 43, ice, 3)
     arc(0, 0, 91, 32, ice + '88', 2)
     sun(-43, 0, 41, accent)

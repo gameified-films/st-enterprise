@@ -1,0 +1,419 @@
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
+import assert from 'node:assert/strict'
+import { systems } from '../src/course.js'
+import { mkdirSync } from 'node:fs'
+
+const server = await createServer({
+  server: { host: '127.0.0.1', port: 5259, hmr: false },
+  logLevel: 'error',
+})
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+  args: [
+    '--disable-dev-shm-usage',
+    ...(process.env.BRIDGE_MESA === '1'
+      ? [
+          '--enable-webgl',
+          '--enable-gpu',
+          '--ignore-gpu-blocklist',
+          '--use-gl=angle',
+          '--use-angle=gl-egl',
+          '--disable-software-rasterizer',
+        ]
+      : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']),
+  ],
+})
+const destination = systems.findIndex((s) => s.hostile)
+assert(destination > 0)
+const errors = []
+const out = process.env.OUT
+if (out) mkdirSync(out, { recursive: true })
+try {
+  await server.listen()
+  for (const touch of [false, true]) {
+    const page = await browser.newPage({
+      viewport: touch ? { width: 390, height: 844 } : { width: 1170, height: 688 },
+      isMobile: touch,
+      hasTouch: touch,
+      reducedMotion: touch ? 'reduce' : 'no-preference',
+    })
+    page.on('pageerror', (err) => errors.push(err.message))
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text().slice(0, 1000))
+    })
+    page.setDefaultTimeout(30000)
+    await page.goto(server.resolvedUrls.local[0] + '?test')
+    await page.waitForSelector('body[data-ready]', { timeout: 150000 })
+    const key = (k) => page.keyboard.press(k)
+    const click = (selector) => (touch ? page.tap(selector) : page.click(selector))
+    const order = (k) => '[data-order="' + k + '"]'
+    const ui = (k) => page.isVisible(k)
+    const state = () =>
+      page.evaluate(() => {
+        const { warp } = tour,
+          s = warp.battle.state
+        return {
+          ...s,
+          system: warp.frame.system,
+          piloting: warp.active,
+          travel: warp.running,
+          playing: warp.battle.active,
+          tactical: warp.battle.tactical,
+        }
+      })
+    const step = (dt) =>
+      page.evaluate((dt) => {
+        tour.warp.advance(dt)
+        tour.nav.tick(0.016)
+      }, dt)
+    const draw = async (name, fast = false) => {
+      const frame = await page.evaluate((fast) => {
+        const { warp, renderer, camera, render, room } = tour
+        const eye = camera.position.clone(),
+          look = camera.quaternion.clone(),
+          proj = camera.projectionMatrix.clone()
+        const gl = renderer.getContext()
+        const s = warp.encounter
+        render(20 + (s?.time || 0), fast)
+        const pixels = new Uint8Array(4 * 24 * 24)
+        gl.readPixels(
+          (gl.drawingBufferWidth >> 1) - 12,
+          (gl.drawingBufferHeight >> 1) - 12,
+          24,
+          24,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          pixels,
+        )
+        if (
+          !eye.equals(camera.position) ||
+          !look.equals(camera.quaternion) ||
+          !proj.equals(camera.projectionMatrix)
+        )
+          throw Error('Camera leaked')
+        if (renderer.getRenderTarget() || !renderer.autoClear || camera.layers.mask !== 1)
+          throw Error('Render state leaked')
+        const u = room.room.getObjectByName('Forward observation glass').material.uniforms
+        if (s) {
+          if (u.wounds.value !== s.scars.length) throw Error('Missing scar')
+          for (let i = 0; i < s.scars.length; i++) {
+            const p = s.scars[i],
+              r = u.scars.value[i]
+            if (r.x !== p.x || r.y !== p.z) throw Error('Breach is not fixed to the hull')
+          }
+          if (s.time !== u.battleTime.value || !u.skirmish.value || !u.combatDepth.value?.isDepthTexture)
+            throw Error('Missing exterior pass')
+          if (!u.spill.value.toArray().every(Number.isFinite)) throw Error('Invalid light level')
+          if (s.guard && u.spill.value.z < 0.02) throw Error('Shield light missing')
+        } else if (u.battleTime.value >= 0 || u.wounds.value) throw Error('Combat state persisted')
+        return { gl: gl.getError(), content: pixels.some((byte, i) => i % 4 !== 3 && byte > 0) }
+      }, fast)
+      assert.deepEqual(errors, [])
+      assert.equal(frame.gl, 0)
+      assert(frame.content)
+      if (out)
+        await page.screenshot({
+          path: out + '/' + (touch ? 'touch-' : 'desktop-') + name + '.jpg',
+          quality: 94,
+        })
+    }
+    const seat = async () => {
+      if (touch) {
+        await click('#viewpoints')
+        await click('#locations button:nth-child(2)')
+        await click('#seat')
+      } else {
+        await key('2')
+        await key('e')
+      }
+      await step(0.1)
+      assert((await state()).piloting)
+    }
+    const plot = async () => {
+      const btn = '[data-system="' + destination + '"]'
+      await click(btn)
+      assert.equal(await page.textContent('#courseStatus'), 'Combat zone')
+      await click('#engage')
+      assert(await ui('#briefing'))
+    }
+    const accessible = async (label) => {
+      const failures = await page.evaluate(() => {
+        const list = []
+        for (const b of document.querySelectorAll('#interface button:not([disabled])')) {
+          const r = b.getBoundingClientRect()
+          if (!r.width || !r.height) continue
+          const center = document.elementFromPoint(r.x + r.width * 0.5, r.y + r.height * 0.5)
+          if (
+            !b.contains(center) ||
+            r.x < 0 ||
+            r.right > innerWidth + 0.5 ||
+            r.y < 0 ||
+            r.bottom > innerHeight + 0.5 ||
+            b.scrollWidth > b.clientWidth + 3
+          )
+            list.push(b.id || b.dataset.order || b.dataset.system)
+        }
+        return list
+      })
+      assert.deepEqual(failures, [], label + ' ' + JSON.stringify(failures))
+    }
+    const sizes = touch
+      ? [
+          [320, 568],
+          [480, 320],
+          [568, 320],
+          [844, 390],
+          [768, 1024],
+          [390, 844],
+        ]
+      : [
+          [1280, 720],
+          [1061, 620],
+          [940, 612],
+          [720, 520],
+          [1170, 688],
+        ]
+    async function layouts(where) {
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height })
+        await page.waitForTimeout(80)
+        await accessible(where + ' at ' + width)
+      }
+    }
+    await seat()
+    await layouts('course')
+    await plot()
+    await step(6)
+    await click('#abort')
+    assert(!(await ui('#briefing')))
+    await step(40)
+    assert(!(await state()).playing)
+    assert.equal((await state()).system, 0)
+    await plot()
+    if (!touch) await key('e')
+    await step(40)
+    assert.equal((await state()).system, destination)
+    assert((await state()).playing)
+    assert(!(await ui('#course')))
+    assert(await page.isDisabled('#replay'))
+    if (!touch) {
+      assert(!(await ui('#orders')))
+      await key('t')
+      await key('q')
+      assert(!(await state()).guard)
+      await seat()
+    }
+    assert((await state()).tactical)
+    await layouts('combat')
+    await step(2.6)
+    await draw('lock')
+    if (touch) {
+      const devtools = await page.context().newCDPSession(page)
+      const point = async (action, id) => {
+        const b = await page.locator(order(action)).boundingBox()
+        return { id, x: Math.round(b.x + b.width * 0.5), y: Math.round(b.y + b.height * 0.5) }
+      }
+      const touchPoints = [await point('right', 1), await point('fire', 2)]
+      await devtools.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints })
+      await step(1.38)
+      await devtools.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await page.waitForTimeout(85)
+      const s = await state()
+      assert(s.x > 15 && s.hits >= 3, 'Touch should strafe and fire simultaneously')
+      await step(1.26)
+      assert.equal((await state()).hits, s.hits)
+      assert((await state()).vx < 1)
+      // Non-primary fingers do not reliably produce a compatibility click.
+      // Hold fire while issuing each discrete command with another thumb.
+      const trigger = await point('fire', 5)
+      const chord = async (type, touchPoints) =>
+        devtools.send('Input.dispatchTouchEvent', { type, touchPoints })
+      await chord('touchStart', [trigger])
+      for (const [action, id] of [
+        ['boost', 6],
+        ['torpedo', 7],
+        ['escape', 8],
+      ]) {
+        await chord('touchStart', [trigger, await point(action, id)])
+        await step(0.05)
+        await chord('touchEnd', [trigger])
+      }
+      await chord('touchEnd', [])
+      const orders = await state()
+      assert(orders.guard > 0 && orders.torpedo > 0 && orders.escape > 0)
+      await click(order('escape'))
+      assert(!(await state()).escape, 'A single tap must cancel once')
+      await step(0.32)
+      await draw('boost')
+    } else {
+      await page.keyboard.down('Space')
+      await page.keyboard.down('d')
+      await step(1.12)
+      const s = await state()
+      assert(s.hits >= 3 && s.x > 14 && s.piloting)
+      assert(await page.evaluate(() => parseFloat(document.querySelector('#position').style.left) > 65))
+      await key('Escape')
+      await step(4)
+      assert.deepEqual(await state(), s)
+      await key('Escape')
+      await step(0.5)
+      await page.keyboard.up('Space')
+      await page.keyboard.up('d')
+      assert.equal((await state()).hits, s.hits)
+      await key('i')
+      assert(await ui('#orders'))
+      await key('q')
+      await step(1.84)
+      await draw('barrier', true)
+      assert(await ui('#fireLane'))
+      assert((await state()).guard > 0)
+      await key('b')
+      assert(!(await state()).tactical)
+      await draw('chair')
+      await key('b')
+      assert((await state()).tactical)
+    }
+    console.log(touch ? 'Touch' : 'Desktop', 'captain controls, crossfire, camera and layout passed')
+    await step(22)
+    const prior = await state()
+    assert(prior.scars.length > 0)
+    await draw('breached')
+    await click('#seat')
+    assert(!(await state()).piloting)
+    assert(!(await ui('#orders')))
+    for (const k of ['Space', 'q', 't', 'x', 'j']) await key(k)
+    await step(0.07)
+    const away = await state()
+    assert.equal(away.hits, prior.hits)
+    assert(!away.escape && !away.guard && !away.torpedo)
+    await key('8')
+    await step(0.1)
+    await draw('deck')
+    await seat()
+    await step(75)
+    assert.equal((await state()).phase, 'defeat')
+    await layouts('outcome')
+    await draw('defeat')
+    await click(order('retry'))
+    assert.equal((await state()).hull, 100)
+    assert.equal((await state()).scars.length, 0)
+    assert.equal((await state()).time, 0)
+    await step(2)
+    await page.keyboard.down('Space')
+    await page.keyboard.down('w')
+    for (let i = 0; i < 600; i++) {
+      const s = await state()
+      if (s.end) break
+      if (s.lock && !s.torpedo && !s.enemyShield) await key('t')
+      if (s.incoming?.[0]?.heavy && !s.recharge) await key('q')
+      await step(0.1)
+    }
+    await page.keyboard.up('w')
+    await page.keyboard.up('Space')
+    assert.equal((await state()).phase, 'victory')
+    await step(0.45)
+    await draw('breakup')
+    await step(3)
+    assert(await ui('#outcome'))
+    await draw('victory')
+    await click(order('course'))
+    assert(!(await state()).playing)
+    assert(await ui('#course'))
+    await draw('repair')
+    await click('[data-system="0"]')
+    await click('#engage')
+    await step(40)
+    assert.equal((await state()).system, 0)
+    await plot()
+    await step(40)
+    await step(10.8)
+    assert(await page.locator(order('torpedo')).evaluate((b) => b.classList.contains('counter')))
+    await click(order('torpedo'))
+    await step(0.91)
+    assert.equal((await state()).interrupted, 1)
+    await draw('counter', true)
+    await step(10.5)
+    assert((await state()).scars.length)
+    await click(order('escape'))
+    await step(0.21)
+    await click(order('escape'))
+    assert(!(await state()).escape)
+    await click(order('escape'))
+    await click('#seat')
+    await step(4.97)
+    assert(!(await state()).travel)
+    await step(0.05)
+    assert((await state()).travel)
+    assert(!(await state()).piloting)
+    assert(await page.evaluate(() => tour.warp.encounter.scars.length > 0))
+    await seat()
+    assert(!(await ui('#abort')))
+    await key('x')
+    await step(3)
+    assert((await state()).travel)
+    await draw('withdraw', true)
+    await step(40)
+    assert(!(await page.evaluate(() => !!tour.warp.encounter)))
+    await click('#seat')
+    assert.equal((await state()).system, 0)
+    assert(!(await state()).playing)
+    assert(!(await page.isDisabled('#replay')))
+    await seat()
+    await plot()
+    await step(40)
+    await step(0.54)
+    const pose = () => page.evaluate(() => [tour.camera.fov, ...tour.camera.position.toArray()])
+    const midway = await pose()
+    await click('#pauseGame')
+    await step(2.8)
+    assert.deepEqual(await pose(), midway)
+    await click('#resumeGame')
+    await step(1.68)
+    if (touch) assert.deepEqual(await pose(), midway, 'Reduced motion skips arrival move')
+    else assert((await pose())[3] < midway[3])
+    // Even when down and up fall between frames, a tap gives one short
+    // burst, then coasts to a stop. Check the keyboard and touch paths.
+    if (touch) await click(order('ahead'))
+    else await key('w')
+    await step(0.76)
+    const nudge = await state()
+    assert(nudge.forward > 1 && nudge.forward < 3, 'Brief impulse should move the ship')
+    await step(1.22)
+    assert((await state()).speed < 0.3, 'A tap must not become stuck thrust')
+    await click('#sound')
+    await page.keyboard.down('Space')
+    await page.keyboard.down('d')
+    await step(0.42)
+    const count = (await state()).hits
+    assert(count > 0)
+    await key('b')
+    await step(0.64)
+    assert((await state()).hits > count && (await state()).x > 14)
+    await key('v')
+    assert(!(await ui('#orders')))
+    const last = (await state()).hits
+    await step(0.55)
+    assert.equal((await state()).hits, last)
+    await page.keyboard.up('Space')
+    await page.keyboard.up('d')
+    await key('v')
+    await step(0.72)
+    assert((await state()).vx < 1)
+    assert.equal((await state()).hits, last)
+    await click('#pauseGame')
+    await click('#mainMenu')
+    assert(!(await state()).playing)
+    assert(!(await state()).piloting)
+    assert.equal((await state()).system, 0)
+    assert.deepEqual(errors, [])
+    await page.close()
+    console.log(
+      touch ? 'Touch' : 'Desktop',
+      'breach, walk, loss, retry, victory, repair, travel, emergency withdrawal and reset passed',
+    )
+  }
+} finally {
+  await browser.close()
+  await server.close()
+}

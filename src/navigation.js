@@ -186,23 +186,42 @@ export function navigation(camera, canvas, room, ui, warp) {
     hoverTimeout,
     candidate = null
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let pushIn = 1
   function projection() {
     const a = (camera.aspect = innerWidth / innerHeight)
     camera.fov = clamp(scale + (a < 1.55 ? (1.55 - a) * 18 : 0), 28, 96)
+    if (warp.battle.tactical && a < 1) {
+      // Give the tracking view enough room for the full wing span in portrait.
+      const fit = (Math.atan(0.338 / a) * 360) / pi
+      camera.fov = clamp(Math.max(camera.fov, fit + scale - defaultScale), 28, 96)
+    }
+    if (pushIn < 1) {
+      const from = positions[1].fov + Math.max(0, 1.55 - a) * 18
+      camera.fov += (1 - pushIn) * (from - camera.fov)
+    }
     camera.updateProjectionMatrix()
     dirty = true
   }
+  function tracking() {
+    if (!warp.battle.tactical || camera.aspect >= 1.12) return 0
+    const target = warp.battle.state.target
+    const bearing = Math.atan2(target.x, -target.z)
+    return -bearing * (1 - ease(0.48, 1.12, camera.aspect)) * pushIn
+  }
+  let trackingYaw = 0
   function gaze() {
     pitch = clamp(pitch, -1.48, 1.48)
     hovered = null
     observed = false
-    camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    trackingYaw = tracking()
+    camera.rotation.set(pitch, yaw + trackingYaw, 0, 'YXZ')
     camera.updateMatrixWorld()
     dirty = true
   }
   function reset() {
     hovered = null
     pressed.clear()
+    warp.battle.release()
     velocity.set(0, 0)
     touchMove.set(0, 0)
     listeners.clear()
@@ -218,6 +237,7 @@ export function navigation(camera, canvas, room, ui, warp) {
   }
   function moveTo(i, p) {
     if (!p) return
+    pushIn = 1
     centering = null
     if (room.door && !triggered && !firstChoice) {
       triggered = true
@@ -231,6 +251,7 @@ export function navigation(camera, canvas, room, ui, warp) {
     walking = false
     seated = p.seated ? p : null
     warp.command(seated === positions[1])
+    if (warp.battle.tactical) p = tacticalPose()
     camera.position.set(p.x, p.y, p.z)
     yaw = p.yaw
     pitch = p.pitch
@@ -241,8 +262,47 @@ export function navigation(camera, canvas, room, ui, warp) {
     ui.changed(i)
     prompt()
   }
+  // A forward optical feed keeps the chair in command. This view clears
+  // the helm without moving the deck or changing its surface equation.
+  function tacticalPose() {
+    return { x: 0, y: 1.82, z: -2.47, yaw: 0, pitch: -0.063, fov: 43 }
+  }
+  function combatView(arrival = false) {
+    if (seated !== positions[1]) return
+    centering = null
+    // Switching between the tactical feed and chair is optical. Keep
+    // held impulse and phaser inputs until the user releases them.
+    if (arrival || !warp.battle.active) reset()
+    const p = warp.battle.tactical ? tacticalPose() : positions[1]
+    pushIn = arrival && !reduced ? 0 : 1
+    yaw = p.yaw
+    pitch = p.pitch
+    camera.position.set(p.x, p.y, p.z)
+    height = p.y
+    scale = defaultScale = p.fov
+    if (pushIn < 1) updateFeed()
+    else {
+      projection()
+      gaze()
+    }
+  }
+  function updateFeed() {
+    // Keep the forward seat and the tactical eye clear of both the
+    // command controls and the helm. Finish the move before target lock.
+    const from = positions[1],
+      to = tacticalPose()
+    const before = pushIn
+    pushIn = ease(0, 1.42, warp.battle.state.time)
+    if (before === 0) pitch = from.pitch
+    pitch += (to.pitch - from.pitch) * (pushIn - before)
+    camera.position.z = from.z + (to.z - from.z) * pushIn
+    camera.position.y = height = from.y + (to.y - from.y) * pushIn + 0.18 * Math.sin(pushIn * pi)
+    projection()
+    gaze()
+  }
   function leave() {
     if (!seated) return
+    pushIn = 1
     centering = null
     if (seated === positions[1]) {
       camera.position.set(0, 1.915, commandZ * span - 0.761)
@@ -643,6 +703,7 @@ export function navigation(camera, canvas, room, ui, warp) {
   function tick(delta) {
     if (canvas.closest('[inert]')) return false
     const dt = Math.min(delta, 0.195)
+    if (pushIn < 1 && warp.battle.tactical) updateFeed()
     if (centering) {
       if (warp.running && warp.frame.phase !== 'Disengaging') {
         const weight = 1 - ease(0, centering.duration, warp.frame.t)
@@ -667,12 +728,15 @@ export function navigation(camera, canvas, room, ui, warp) {
       pitch += turnY * dt * 1.15
       gaze()
     }
+    const inCombat = warp.active && warp.battle.active
+    if (inCombat) warp.battle.stick(touchMove.x, touchMove.y)
     move
       .set(
         axis('KeyD', 'KeyA') + touchMove.x,
         axis('KeyS', 'KeyW') + axis('ArrowDown', 'ArrowUp') + touchMove.y,
       )
       .clampLength(0, 1)
+    if (inCombat) move.set(0, 0)
     if (move.lengthSq() > 0.002) {
       leave()
       walking = true
@@ -708,12 +772,14 @@ export function navigation(camera, canvas, room, ui, warp) {
         dirty = true
       }
     }
+    if (trackingYaw !== tracking()) gaze()
     if (dirty) prompt()
     const changed = dirty
     dirty = false
     return changed
   }
   function restart() {
+    pushIn = 1
     reset()
     warp.reset()
     firstLook = true
@@ -740,6 +806,7 @@ export function navigation(camera, canvas, room, ui, warp) {
   restart()
   return {
     restart,
+    combatView,
     aimForward() {
       // Use the shortest arc. Looking or zooming again immediately takes control.
       if (!reduced) {

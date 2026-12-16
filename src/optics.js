@@ -1,4 +1,5 @@
 import { spill } from './space.js'
+import { alertLamps } from './combat/exterior.js'
 import * as T from 'three'
 
 // Glossy surfaces sample six rendered views of this bridge, projected back
@@ -22,7 +23,7 @@ const fragmentShader = /* glsl */ `
   varying vec3 vP, vN, paint;
   varying vec2 texUV;
   uniform samplerCube probe;
-  uniform float span;
+  uniform float span, alertLamps;
   uniform sampler2D tex;
   uniform vec3 albedo, emit, spill;
   uniform float rough, metalFactor, alpha, floorType;
@@ -116,6 +117,16 @@ const fragmentShader = /* glsl */ `
       color*=1.-.44*smoothstep(3.99,5.9,radius);
     }
     #endif
+    if(alertLamps>0.){
+      // Red running lights trace the recessed cove and the outer posts.
+      float cove=.75*underCove+.45*ceiling;
+      float edge=smoothstep(4.65,5.93,radius);
+      float stripe=1./(1.+sq(P.y-2.92)*47.);
+      float red=cove*(.22+.44*facingUp)+edge*(.14+stripe*.58);
+      float redReflection=pow(saturate01(dot(normalize(center),R)),6.)+.46*fresnel;
+      color*=1.-alertLamps*vec3(.24,.43,.47);
+      color+=alertLamps*vec3(.78,.053,.016)*(base*(red+.14)+.41*redReflection);
+    }
     if(dot(spill,spill)>0.00001){
       vec3 toward=normalize(windowLight);
       float reflected=pow(saturate01(dot(R,toward)),7.);
@@ -149,6 +160,7 @@ export function applyFinishes(root, size = 1) {
       const shader = new T.ShaderMaterial({
         uniforms: {
           spill,
+          alertLamps,
           probe: { value: probe },
           span: { value: size },
           tex: { value: m.map || m.bumpMap || white },

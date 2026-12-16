@@ -131,7 +131,7 @@ export function setupOpening(inspection) {
     })
   }
   function show() {
-    if (warp?.running) return
+    if (warp?.running || warp?.battle.active) return
     stopArrival()
     clearTimeout(fadeTimer)
     if (!active) {
@@ -182,7 +182,7 @@ export function setupOpening(inspection) {
     else wake()
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && warp?.running) pauseGame()
+    if (document.hidden && (warp?.running || warp?.battle.active)) pauseGame()
     if (document.hidden && active && !film.paused) film.pause()
   })
   window.addEventListener(

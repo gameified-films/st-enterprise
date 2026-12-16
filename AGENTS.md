@@ -2,7 +2,7 @@
 
 [Repository](https://github.com/gameified-films/uss-enterprise) · [Play in the browser](https://uss-enterprise.mensajay.chatgpt.site)
 
-This unofficial Three.js walkthrough recreates the 2009 Enterprise bridge. Players can watch the 42-second opening, *First Light*, or enter the turbolift and explore the stations. The captain’s chair can plot a course between seven systems. The other station displays are decorative.
+This unofficial Three.js walkthrough recreates the 2009 Enterprise bridge. Players can watch the 42-second opening, *First Light*, or enter the turbolift and explore the stations. The captain’s chair can plot a course between eight systems on this branch. Only Kharon starts a battle. Other stations display ship status during combat.
 
 ## Start from the live site
 
@@ -24,6 +24,12 @@ npm run dev
 3. Open [localhost:3000](http://localhost:3000) in a WebGL 2 browser. Choose **Enter bridge**. The sound package comes with the clone. The first dev server or build downloads the opening from the game site. Press **E** to open the lift and **1** for an overview. Use **8** to check the window. Press **2**, **E**, **]**, then **J** to approach the captain’s chair, sit, choose the next destination and engage warp. **E** also lets you stand while the ship is moving. Only the seated captain can give orders, including **X** to cancel before deceleration.
 4. Make a small visible change first. Run `npm run build` and the relevant checks below. For a contribution, push only the feature branch to the fork and [compare against main](https://github.com/gameified-films/uss-enterprise/compare). Choose the fork’s branch as the head. Include the change, tests and a screenshot or short clip.
 
+## Work on the Kharon beta
+
+To build the battle, use `git fetch upstream dev-beta` and `git switch -c scene/first-pass upstream/dev-beta` in place of the two corresponding main-branch commands above. Keep the beta separate from the main release. If the change depends on the battle, compare and submit it against `dev-beta` for review.
+
+Choose **Enter bridge**. From Sol press **2**, **E**, **[**, **J**. Steer with **WASD**, hold **Space** to fire, and press **T** for a torpedo or **Q** to boost shields. Press **B** for the chair view. Stand up with **E** and use **6** to check the damage schematic. Return with **2** and **E**. Press **X** to retreat, then **X** again during the five-second countdown to cancel. After a fight press **J** to retry or **C** to repair and plot a course.
+
 ## Build a first scene
 
 - **Change the view outside.** Edit the sky or Earth shading in `src/space.js`. Keep the curved glass, saucer and HUD in their own layers. Check views **2** and **8** and walk past the helm to check parallax.
@@ -39,6 +45,9 @@ npm run dev
 | Movement, seating, doors and menus | `src/navigation.js`, `src/entrance.js`, `src/ui.js` |
 | Course, warp effects and ship motion | `src/course.js`, `src/warp.js`, `src/inertia.js`, `src/drive.glsl`, `src/strain.js` |
 | Windshield charts and approach angles | `src/viewer.js`, `src/hologram.js`, `src/approach.js` |
+| Kharon encounter and seated controls | `src/combat/encounter.js`, `src/combat/command.js`, `src/combat/command.css` |
+| Raider, effects and saucer breaches | `src/combat/raider.js`, `src/combat/effects.js`, `src/combat/exterior.js`, `src/combat/damage.glsl` |
+| Combat sounds and instrument displays | `src/combat/audio.js`, `src/panels.js`, `src/optics.js` |
 | Destination skies and lighting | `src/voyage.js`, `src/celestial.js`, `src/space.js`, `src/flight-pass.js` |
 | Game audio and synthesis | `src/drive-audio.js`, `public/sound/`, `public/arrival.m4a`, `scripts/drive/` |
 | Forward view, lighting and audio | `src/space.js`, `src/lens.js`, `src/sound.js`, `public/space/` |
@@ -51,12 +60,15 @@ Route distance in `src/course.js` changes cruise time. Keep the windshield, the 
 
 The Drydock finish uses `public/space/drydock.webp`. For paint changes, edit `scripts/bow.cjs` and check view **8**. The window’s saucer height and curvature are defined separately in `src/space.js`.
 
+The encounter uses fixed 60 Hz steps. Keep the action clock independent of frame rate and pause it with the game. The target, bolts, and wounds share the ship’s coordinates. Use the same deck equation in `deck()` and the window shader. The combat pass projects the actual eye onto a ship-fixed forward cone. Its depth buffer lets the saucer hide distant fragments. The command deck gates orders separately from combat time so leaving a chair never pauses the fight.
+
 ## Tests
 
 - **Build** — `npm run build` creates `dist/`. Use `npm run preview` to inspect the result.
 - **Walkthrough** — Press **E** at the lift doors. Walk with **WASD**, look with the mouse and toggle pointer lock with **P**. Check a chair with **E**, pause and resume with **Esc**, then inspect the window with **8**. Check touch controls when changing movement or menus.
 - **Browser suite** — With the opening downloaded, use `npm run offline` to build the standalone walkthrough, then `npm test` to check navigation, seating, menus, audio and playback. The tests use Chromium. Set `CHROMIUM_PATH` if the executable is outside `/usr/bin/chromium`.
-- **Flight and sound** — Run `node tests/inertia.mjs` for motion limits and `node tests/warp.mjs` for all 42 routes, course timing, free movement, reduced motion and cancellation. Run `node tests/drive-audio.mjs` for cue hashes, loop continuity, synchronization and audio levels.
+- **Flight and sound** — Run `node tests/inertia.mjs` for motion limits and `node tests/warp.mjs` for all 56 routes, course timing, free movement, reduced motion and cancellation. Run `node tests/drive-audio.mjs` for cue hashes, loop continuity, synchronization and audio levels.
+- **Kharon** — Run `node tests/encounter.mjs` for simulation and balance, `node tests/combat.mjs` for desktop and touch, and `node tests/combat-audio.mjs` for stereo levels. Set `OUT` to a local folder for combat screenshots.
 - **Rendering** — `node tests/frame-cost.mjs` samples six views in software WebGL. Compare runs on the same machine.
 
 ## Game recordings

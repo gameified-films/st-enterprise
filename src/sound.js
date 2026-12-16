@@ -7,6 +7,7 @@ import {
   duckAmbience,
   restoreAmbience,
 } from './drive-audio.js'
+import { combatMix } from './combat/audio.js'
 import { threshold } from './layout.js'
 // Preload the musical cue. The audio graph starts on a user gesture.
 let ctx,
@@ -156,6 +157,7 @@ export async function setAmbience(enabled) {
   if (!requested) {
     stopAction?.(gamePaused ? 0 : 0.016)
     stopAction = null
+    quietBattle()
     gamePaused = resumeCue = false
     stopArrival()
   }
@@ -257,4 +259,15 @@ export function endFlightSound() {
   if (!ctx) return
   restoreAmbience(background.gain, ctx.currentTime)
   if (!requested) mix().catch(() => {})
+}
+
+let combat
+export function battleSound(event) {
+  if (!ctx || !requested || gamePaused || flight || document.hidden || ctx.state !== 'running') return
+  if (!combat) combat = combatMix(ctx, master, airflow)
+  combat.play(event)
+}
+export function quietBattle() {
+  combat?.fade()
+  combat = null
 }

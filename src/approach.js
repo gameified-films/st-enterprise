@@ -38,6 +38,11 @@ const tracks = [
     [0.176, 0.019],
     [-0.056, -0.024],
   ],
+  [
+    [0, 0],
+    [-0.092, 0.035],
+    [0.063, -0.014],
+  ], // Kharon
 ]
 export function approachFor(from, to, visits) {
   const [yaw, pitch] = tracks[to][(from + visits) % 3]

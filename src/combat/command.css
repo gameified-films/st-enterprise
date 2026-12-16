@@ -1,0 +1,689 @@
+/* Tactical controls sit above the existing viewpoint / audio dock. */
+#combat {
+  --cyan: #8be6ff;
+  --coral: #ff9176;
+  --panel: linear-gradient(112deg, #081826f5, #07111eee);
+  --edge: #9fd9fa42;
+  --top: max(22px, env(safe-area-inset-top));
+  color: #edfaff;
+  font-size: 14px;
+}
+#combat button {
+  gap: 7px;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  border: 1px solid var(--edge);
+  background: #29436147;
+  padding: 0 11px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#combat button:hover {
+  background-color: #35557985;
+}
+#combat button.firing,
+#combat button:active {
+  background: #195379;
+  border-color: #8edaf8;
+}
+#combat kbd {
+  color: #cfefff;
+  background: #bfe9ff0a;
+  font:
+    12px system-ui,
+    sans-serif;
+  line-height: 1;
+  border-color: #bfe9ff40;
+  min-width: 19px;
+  height: 19px;
+  margin: 0;
+}
+#combat :is(#telemetry, #orders, #outcome),
+#combat [data-order='scope'] {
+  position: absolute;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  box-shadow:
+    inset 0 1px #ffffff07,
+    0 4px 15px #0004;
+}
+#combat :is(#telemetry, #orders, #outcome) {
+  left: 50%;
+  transform: translateX(-50%);
+}
+#telemetry {
+  top: var(--top);
+  width: min(812px, calc(100% - 365px));
+  display: grid;
+  grid-template-columns: 1fr min(36%, 300px) 1fr;
+  gap: 18px;
+  padding: 12px 17px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#telemetry .registry {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: #a3b8d1;
+  margin-bottom: 6px;
+  gap: 4px;
+  font-size: 11px;
+}
+#telemetry .registry strong {
+  color: #dcefff;
+  font-size: 14px;
+  line-height: 1;
+}
+#telemetry .foe .registry strong {
+  color: #ffab90;
+}
+.resource {
+  display: grid;
+  grid-template-columns: 44px 1fr 36px;
+  gap: 4px;
+  align-items: center;
+  color: #a7c3d7;
+  line-height: 1.48;
+}
+.resource b {
+  grid-column: 3;
+  color: #ddebfb;
+  font-weight: 500;
+  text-align: right;
+}
+.resource span {
+  grid-area: 1 / 2;
+  height: 6px;
+  background: #283c4f;
+  transform: skewX(-15deg);
+  mask-image: repeating-linear-gradient(to right, #000 0 calc(10% - 2px), transparent calc(10% - 2px) 10%);
+}
+.resource i {
+  background: var(--cyan);
+  display: block;
+  height: 100%;
+}
+.resource i,
+#systemsPad i {
+  transform-origin: left;
+}
+#hull i {
+  background: #e3f6ff;
+}
+#enemyShield i {
+  background: #6af4be;
+}
+#enemyHull i {
+  background: var(--coral);
+}
+#telemetry .critical b {
+  color: #ff9a74;
+}
+#telemetry .critical i {
+  background: #ff754a;
+}
+#alerts {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-inline: 1px solid #b9dbff27;
+  gap: 7px;
+  padding: 0 9px;
+}
+#alertTitle {
+  font:
+    bold 10px ui-monospace,
+    monospace;
+  color: var(--coral);
+  letter-spacing: 0.11em;
+  white-space: nowrap;
+}
+#alertTitle i {
+  display: inline-block;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--coral);
+  box-shadow: 0 0 9px #fb552c;
+  height: 6px;
+  width: 6px;
+}
+#tacticalStatus {
+  font-size: 13px;
+  font-weight: 500;
+  text-wrap: balance;
+}
+#combat[data-tone='danger'] #tacticalStatus {
+  color: #ffa88c;
+}
+#combat[data-tone='counter'] #tacticalStatus {
+  color: #ffdf9c;
+}
+#systemsPad button.counter {
+  background: #522e18;
+  border-color: #ffc06c;
+  color: #ffe4b0;
+}
+#systemsPad button.counter small {
+  color: #ffd687;
+}
+#systemsPad button.counter i {
+  background: #ffc477;
+}
+#combat[data-tone='safe'] #tacticalStatus {
+  color: #7dfacd;
+}
+#combat [data-order='scope'] {
+  right: max(26px, env(safe-area-inset-right));
+  top: var(--top);
+  min-height: 42px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+#combat [data-order='scope']:hover {
+  background: #1a384c;
+}
+#combat svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 1.7;
+}
+#orders {
+  bottom: calc(var(--bottom) + 62px);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  width: min(700px, calc(100% - 28px));
+  gap: 9px;
+  padding: 8px;
+  pointer-events: auto;
+}
+#impulsePad {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  width: 185px;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: 1fr 1fr;
+  flex-shrink: 0;
+}
+#impulsePad small {
+  grid-area: 1/1/1/4;
+  margin: auto 0;
+  padding-left: 6px;
+  font-size: 11px;
+  color: #afd2e8;
+  pointer-events: none;
+}
+#maneuver {
+  grid-area: 1 / 3;
+  align-self: center;
+  height: 27px;
+  margin-inline: 3px;
+  border: 1px solid #9fd9fa4f;
+  border-radius: 4px;
+  position: relative;
+  background:
+    linear-gradient(90deg, transparent 49%, #b6dffa50 49% 51%, transparent 51%),
+    linear-gradient(0deg, transparent 48%, #b6dffa50 48% 52%, transparent 52%), #091521;
+}
+#maneuver i {
+  position: absolute;
+}
+#position {
+  height: 9px;
+  width: 9px;
+  background: #a7efff;
+  clip-path: polygon(50% 0, 100% 100%, 50% 79%, 0 100%);
+  transform: translate(-50%, -50%);
+}
+#fireLane {
+  height: 100%;
+  background: #ff643960;
+  border-inline: 1px solid #ff886c;
+}
+#impulsePad button.limit {
+  color: #ffb390;
+  border-color: #fd9a6b7a;
+  background: #502d257a;
+}
+#impulsePad button {
+  font-size: 17px;
+  padding: 0;
+  height: 34px;
+  font-weight: 400;
+  color: var(--cyan);
+}
+#impulsePad [data-order='ahead'] {
+  grid-area: 1 / 2;
+}
+#impulsePad [data-order='left'] {
+  grid-area: 2 / 1;
+}
+#impulsePad [data-order='astern'] {
+  grid-area: 2 / 2;
+}
+#impulsePad [data-order='right'] {
+  grid-area: 2 / 3;
+}
+#systemsPad {
+  display: grid;
+  grid-template-columns: 1.16fr 1fr 0.92fr 1fr;
+  flex: 1;
+  align-items: stretch;
+  gap: 6px;
+}
+#systemsPad button {
+  position: relative;
+  padding: 6px 8px;
+  border-radius: 9px;
+  align-items: flex-start;
+  flex-direction: column;
+  overflow: hidden;
+  background: #183650ba;
+  border-color: #79d6f26b;
+  gap: 6px;
+}
+#systemsPad button span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 4px;
+}
+#systemsPad small {
+  color: #abcde0;
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+#systemsPad i {
+  position: absolute;
+  bottom: 0;
+  height: 3px;
+  left: 0;
+  width: 100%;
+  background: var(--cyan);
+}
+#systemsPad button[data-order='fire'] {
+  background: #582b2999;
+  border-color: #ff946c80;
+}
+#systemsPad [data-order='fire'] i {
+  background: #ffc47b;
+}
+#systemsPad button[data-order='escape'] {
+  border-color: var(--edge);
+  background: #53647b1c;
+}
+#systemsPad .standby {
+  background: #2430448f;
+  color: #a7bbd0;
+  border-color: var(--edge);
+}
+#systemsPad button:hover {
+  background: #2c5676;
+}
+#systemsPad button.firing {
+  background: #175b75;
+  border-color: #8af2ff;
+}
+#systemsPad button[data-order='fire'].firing {
+  background: #9e4127;
+  border-color: #ffbf9c;
+}
+#systemsPad button.hot small {
+  color: #ffa980;
+}
+#systemsPad button.hot i {
+  background: #ff5d41;
+}
+#outcome {
+  text-align: center;
+  width: min(422px, calc(100% - 20px));
+  padding: 18px 22px;
+  bottom: calc(var(--bottom) + 60px);
+  pointer-events: auto;
+}
+#resultTitle {
+  font-weight: 600;
+  font-size: 22px;
+}
+#resultStats {
+  color: #addaef;
+  margin: 6px 0 12px;
+  font-size: 13px;
+}
+#resultNote {
+  margin: 0 auto 18px;
+  line-height: 1.42;
+  color: #e5f4ff;
+  font-size: 14px;
+}
+#outcome div {
+  display: flex;
+  gap: 8px;
+}
+#outcome button {
+  min-height: 44px;
+  flex: 1;
+  font-size: 13px;
+  padding: 4px;
+  white-space: nowrap;
+}
+#outcome [data-order='retry'] {
+  color: #072334;
+  background: #aeebff;
+}
+#outcome [data-order='retry'] kbd {
+  border-color: #082f45a1;
+  color: inherit;
+}
+#outcome [data-order='retry']:hover {
+  background: white;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.engaged #notice {
+  top: 135px;
+}
+.engaged #dock :disabled,
+.engaged #dock .divider,
+#interface:has(.sheet:not([hidden])) #combat :is(#orders, #outcome) {
+  display: none;
+}
+@media (min-width: 1061px) and (min-height: 501px) {
+  #orders {
+    bottom: var(--bottom);
+  }
+}
+@media (min-width: 1061px) and (max-width: 1269px) and (min-height: 501px) {
+  #interface.engaged #seat :is(.divider, #station) {
+    display: none;
+  }
+  #interface.engaged #seat.occupied {
+    left: max(14px, env(safe-area-inset-left));
+  }
+  #interface.engaged #orders {
+    left: calc(50% - 53px);
+    width: min(700px, calc(100% - 460px));
+    padding: 6px;
+    gap: 6px;
+  }
+  #impulsePad {
+    width: 158px;
+  }
+  #impulsePad small {
+    padding-left: 0;
+  }
+  #systemsPad button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  #systemsPad small {
+    font-size: 11px;
+  }
+  #combat kbd {
+    font-size: 11px;
+  }
+}
+@media (max-width: 1060px) {
+  #telemetry {
+    width: min(650px, calc(100% - 302px));
+    gap: 11px;
+    padding: 9px 12px;
+  }
+  #combat [data-order='scope'] {
+    right: 14px;
+  }
+  #combat [data-order='scope'] svg {
+    display: none;
+  }
+  #interface.engaged #pauseGame {
+    left: 14px;
+  }
+}
+@media (max-width: 895px) {
+  #telemetry {
+    width: calc(100% - 248px);
+    gap: 8px;
+  }
+  #interface.engaged #pauseGame kbd,
+  #combat [data-order='scope'] kbd {
+    display: none;
+  }
+  #alerts {
+    padding-inline: 3px;
+  }
+  .resource {
+    grid-template-columns: 36px 1fr 32px;
+    font-size: 11px;
+  }
+  #alertTitle {
+    font-size: 9px;
+    letter-spacing: 0.03em;
+  }
+  #tacticalStatus {
+    font-size: 12px;
+  }
+}
+@media (pointer: coarse), (max-width: 730px) {
+  #combat kbd {
+    display: none;
+  }
+  #impulsePad {
+    width: 146px;
+  }
+  #impulsePad small {
+    padding: 0;
+  }
+  #impulsePad button {
+    height: 41px;
+  }
+  #systemsPad {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #systemsPad button {
+    padding: 6px 9px;
+  }
+  #orders {
+    width: min(590px, calc(100% - 26px));
+  }
+}
+@media (max-width: 710px) and (min-height: 501px) {
+  #combat {
+    --top: max(14px, env(safe-area-inset-top));
+  }
+  #telemetry {
+    top: calc(var(--top) + 53px);
+    width: min(480px, calc(100% - 24px));
+    grid-template-columns: 1fr 1fr;
+    gap: 9px 17px;
+    padding: 11px;
+  }
+  #alerts {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    border: none;
+    gap: 3px;
+  }
+  #orders {
+    flex-direction: column;
+    width: min(400px, calc(100% - 24px));
+    gap: 6px;
+  }
+  #impulsePad {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+  }
+  #impulsePad button {
+    flex: 1;
+    height: 42px;
+  }
+  #impulsePad small {
+    display: none;
+  }
+  #maneuver {
+    order: -2;
+    flex: none;
+    width: 49px;
+    height: 33px;
+    margin-inline: 4px 6px;
+  }
+  #impulsePad [data-order='left'] {
+    order: -1;
+  }
+  #impulsePad [data-order='right'] {
+    order: 1;
+  }
+  #systemsPad {
+    gap: 4px;
+  }
+  #systemsPad button {
+    padding: 4px;
+    min-height: 60px;
+    font-size: 12px;
+    align-items: center;
+  }
+  #systemsPad button span {
+    justify-content: center;
+  }
+  #systemsPad small {
+    font-size: 11px;
+  }
+  .engaged #notice {
+    top: 205px;
+  }
+}
+@media (max-height: 500px) {
+  #combat {
+    --top: max(7px, env(safe-area-inset-top));
+  }
+  #interface.engaged {
+    --bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  #interface.engaged #pauseGame {
+    top: var(--top, 7px);
+    left: 7px;
+    padding: 0 7px;
+  }
+  #combat [data-order='scope'] {
+    right: 7px;
+    padding: 0 6px;
+  }
+  #combat kbd,
+  #interface.engaged #pauseGame kbd {
+    display: none;
+  }
+  #telemetry {
+    width: min(560px, calc(100% - 207px));
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .registry {
+    height: 12px;
+  }
+  #telemetry .registry strong {
+    font-size: 12px;
+  }
+  .resource {
+    font-size: 10px;
+    grid-template-columns: 33px 1fr 28px;
+    line-height: 1.19;
+    gap: 2px;
+  }
+  #alertTitle {
+    font-size: 9px;
+  }
+  #tacticalStatus {
+    font-size: 11px;
+  }
+  #orders {
+    bottom: calc(var(--bottom) + 53px);
+    padding: 5px;
+    gap: 6px;
+    width: min(508px, calc(100% - 18px));
+  }
+  #impulsePad {
+    display: flex;
+    width: auto;
+    gap: 2px;
+  }
+  #impulsePad [data-order='left'] {
+    order: -1;
+  }
+  #impulsePad [data-order='right'] {
+    order: 1;
+  }
+  #impulsePad button {
+    width: 33px;
+    height: 45px;
+  }
+  #impulsePad small {
+    display: none;
+  }
+  #maneuver {
+    order: -2;
+    width: 42px;
+    height: 30px;
+  }
+  #systemsPad {
+    gap: 4px;
+  }
+  #systemsPad button {
+    font-size: 12px;
+    padding: 4px 6px;
+    gap: 2px;
+  }
+  #systemsPad small {
+    font-size: 11px;
+  }
+  #outcome {
+    padding: 10px;
+    bottom: calc(var(--bottom) + 55px);
+  }
+  #resultNote {
+    margin-bottom: 7px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 500px) and (max-width: 630px) {
+  #telemetry .registry {
+    font-size: 0;
+    margin-bottom: 3px;
+  }
+  #alertTitle {
+    display: none;
+  }
+  #telemetry {
+    gap: 5px;
+    padding: 5px;
+  }
+  #alerts {
+    padding: 0 3px;
+  }
+}
+
+#combat.clear #alertTitle {
+  color: #7dfacd;
+}
+#combat.clear #alertTitle i {
+  background: #7dfacd;
+  box-shadow: 0 0 9px #2ed78b;
+}

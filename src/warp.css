@@ -398,3 +398,90 @@
     transform: none;
   }
 }
+
+/* Seven destinations and the engage button share two rows on wide screens. */
+@media (min-width: 690px), (max-height: 500px) and (min-width: 520px) {
+  #course:not(.travelling #course) {
+    width: min(655px, calc(100% - 32px));
+  }
+  #setCourse {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #destinations {
+    display: contents;
+  }
+  #engage {
+    padding: 0 5px;
+    height: 100%;
+  }
+}
+@media (max-width: 689px) and (min-height: 501px), (max-width: 519px) {
+  #setCourse {
+    display: block;
+  }
+  #destinations {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #course .system {
+    justify-content: center;
+  }
+  #course .system:last-child,
+  #course:has(.hostile[hidden]) [data-system='6'] {
+    grid-column: 1 / -1;
+    height: 44px;
+    min-height: 44px;
+  }
+  #course :is(.system:last-child, .system[data-system='6']:nth-last-child(2):has(+ [hidden])) small {
+    display: inline;
+    margin-left: 9px;
+  }
+  #course #engage {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 6px;
+  }
+}
+.system.hostile {
+  border-color: #f391733d;
+  background: #632e323d;
+}
+.system.hostile small,
+.danger #courseStatus {
+  color: #ffa384;
+}
+.system.hostile .planet {
+  background: radial-gradient(circle at 70% 68%, #130c1b 28%, #7e2a24 52%, #f55b3b 67%, #ffe1a9 74%);
+  box-shadow:
+    inset 0 0 0 1px #ffac8177,
+    0 0 12px #ea551f40;
+}
+.system.hostile[aria-pressed='true'],
+.system.hostile:hover:enabled {
+  background: #723432;
+  border-color: #ffa583;
+  box-shadow: inset 0 0 10px #ff5c2f40;
+}
+.danger #engage:enabled {
+  background: #ffb494;
+  border-color: #ffd7bb;
+  color: #391717;
+}
+@media (max-height: 500px) and (min-width: 520px) {
+  #interface.captain #setCourse {
+    display: grid;
+  }
+  #interface.captain #engage {
+    width: 100%;
+    font-size: 12px;
+  }
+}
+#briefing {
+  margin: 9px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid #feb28a40;
+  color: #ffd1ba;
+  font-size: 12px;
+  text-wrap: balance;
+  line-height: 1.4;
+}

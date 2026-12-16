@@ -190,7 +190,50 @@ export const voyage = /* glsl */ `
     gas+=vec3(.32,.57,.75)*shimmer*(.25+.55*filament);
     return sky*(1.-.64*density)+gas*.87;
   }
+  // A tidally heated night side. The edge of a broken plate stays luminous
+  // while the ash layer drifts independently over the hot rock.
+  uniform vec2 impulseOffset;
+  vec3 kharon(vec2 a) {
+    vec3 bg=clearSky(a+vec2(.65,-.5));
+    vec2 q=a-vec2(-.379,.125);
+    vec3 sunColor=vec3(1.,.52,.25);
+    bg+=starSun(q,sunColor,.009);
+    // A short impulse burn has visible parallax against the near world,
+    // far less against the moons, and none against the background stars.
+    vec2 orbit=vec2(.009*sin(t*.036),.007*cos(t*.023))-.32*vec2(impulseOffset.x,-.6*impulseOffset.y);
+    bg=luna((a-orbit-vec2(.343,.084))/.047,normalize(vec3(-.98,.22,-.51)),bg);
+    bg=luna((a+orbit-vec2(.409,.052))/.011,normalize(vec3(-.98,.22,-.51)),bg);
+    vec2 p=(a*(1.-impulseOffset.y)+vec2(impulseOffset.x,0.)-vec2(-.34,-.172))/.288;
+    float r=length(p);
+    vec3 daylight=normalize(vec3(-.17,1.,-.43));
+    float dawn=smoothstep(-.27,1.,dot(p,daylight.xy));
+    vec3 heat=vec3(1.,.22,.049);
+    vec3 glow=heat*(.36*exp(-abs(r-1.)*27.)+.94*exp(-abs(r-1.)*159.))*(.23+.94*dawn);
+    if(r>1.005) return bg+glow;
+    vec3 n=vec3(p,sqrt(max(0.,1.-r*r)));
+    vec2 uv=vec2(.41+.24*atan(n.x,max(.001,n.z))+.0013*t,.5+.28*asin(clamp(n.y,-.99999,.99999)));
+    vec2 plate=uv*24.;
+    vec2 curl=fog(plate*1.3).rg-.5;
+    vec4 ridges=fog(plate*4.2+curl*1.6);
+    float rock=texture2D(moon,uv*1.21).r;
+    float strata=fog(plate+curl*.63+.21*(ridges.gr-.5)).r+.10*ridges.b+.32*(rock-.5);
+    float crack=abs(strata-.527);
+    float flow=(.74+.26*sin(t*.9+strata*32.+plate.x));
+    float magma=exp(-crack*56.)*(.21+1.8*ridges.g*ridges.g)*flow;
+    magma+=.4*smoothstep(.59,.78,strata)*ridges.a*ridges.a;
+    float day=smoothstep(-.1,.66,dot(n,daylight));
+    float cloud=texture2D(clouds,uv*vec2(2.2,1.5)+vec2(-t*.0021,.02)).r;
+    vec3 body=vec3(.15,.125,.18)*rock*(.63+.54*ridges.z);
+    body+=vec3(.91,.32,.084)*day*(.17+1.5*rock+.32*cloud);
+    body+=vec3(1.55,.225,.018)*magma*(1.-cloud*.72);
+    body+=heat*(.57*exp(-crack*11.)*ridges.r+.14*cloud);
+    body+=vec3(.64,.16,.052)*pow(1.-n.z,3.);
+    vec3 color=mix(body,bg,smoothstep(.996,1.005,r))+glow;
+    return color+sunColor*(.34*exp(-length(q)*19.)+.19*flares*exp(-abs(q.y)*316.-length(q)*6.));
+  }
+
   vec3 newSystem(vec2 a) {
+    if(destination>6.5)return kharon(a);
     if(destination>5.5)return caelum(a);
     if(destination>4.5)return lyra(a);
     if(destination>3.5)return umbra(a);

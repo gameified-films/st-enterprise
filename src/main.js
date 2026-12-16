@@ -2,12 +2,14 @@ import './style.css'
 import { drift } from './inertia.js'
 import { createStrain } from './strain.js'
 import { flightPass } from './flight-pass.js'
+import { drawEncounter, prepareEncounter } from './combat/exterior.js'
 import { createWarp } from './warp.js'
+import { systems } from './course.js'
 import { threshold } from './layout.js'
 import { setupOpening } from './opening.js'
 import * as T from 'three'
 import { buildRoom } from './room.js'
-import { driveAxis, updateSpace } from './space.js'
+import { driveAxis, updateSpace, spill } from './space.js'
 import { updatePanels } from './panels.js'
 import { audioPosition } from './sound.js'
 import { navigation } from './navigation.js'
@@ -138,12 +140,17 @@ function start() {
     // Apply inertia in deck coordinates before culling. Every rendered object
     // sees the same physical camera. Never feed this offset into navigation.
     const { bank = 0, lateral = 0, load = 0, stretch = 0, rumble = 0 } = warp.frame
+    if (warp.running && systems[warp.destination]?.hostile) prepareEncounter(renderer)
+    const battle = warp.encounter
+    const driftWeight = battle?.phase === 'retreat' ? Math.exp(1.4 * (battle.end - battle.time)) : 1
     const reuse = cached && (stationary || (quick && warp.active))
     if (nav.aperture !== lastAperture) {
       cached?.invalidate()
       lastAperture = nav.aperture
     }
-    const base = reuse ? cached.prepare(!quick) : camera
+    const base = reuse
+      ? cached.prepare(!quick, quick && warp.battle.tactical && camera.aspect < 1.12)
+      : camera
     const restZoom = camera.zoom
     const moving = !reduced
     if (moving) {
@@ -162,8 +169,15 @@ function start() {
       camera.quaternion.premultiply(gaze.setFromEuler(offset))
       camera.rotateZ(-0.058 * bank - 0.012 * lateral + 0.009 * load + 0.003 * rumble)
       camera.rotateX(0.061 * load + 0.006 * rumble)
+      if (battle) {
+        const { roll, shake, time, speed } = battle
+        camera.rotateZ(roll * driftWeight * 0.36 + shake * 0.014 * Math.sin(time * 29))
+        camera.rotateX((-0.018 * speed * driftWeight) / 20 + shake * 0.021 * Math.cos(time * 43))
+        camera.rotateY(shake * 0.011 * Math.sin(time * 52))
+        sky.z += roll * driftWeight * 1.2
+      }
       camera.updateMatrixWorld()
-    }
+    } else sky.set(0, 0, 0)
     const zoom = 1 + 0.093 * (warp.frame.zoom || 0) - (reuse ? 0.035 * load : 0)
     if (camera.zoom !== zoom) {
       camera.zoom = zoom
@@ -181,7 +195,17 @@ function start() {
     warm = true
     simplify(quick)
     updateSpace(t, room.effects.group.visible, warp.frame, sky, warp.view)
-    updatePanels(t)
+    drawEncounter(
+      renderer,
+      camera,
+      battle,
+      quick,
+      reduced,
+      room.effects.group.visible,
+      room.effects.hud.visible,
+      spill.value,
+    )
+    updatePanels(t, battle, reduced)
     room.effects.update(camera, reduced ? 0 : t, nav.aperture)
     audioPosition(camera, nav.aperture)
     strainPass(stretch, fore, focus, () => {
@@ -214,7 +238,10 @@ function start() {
     frame.wasHUD = room.effects.hud.visible
     frame.wasLit = room.effects.group.visible
     if (moved && document.body.dataset.ready) motion = ms
-    const fast = software && (warp.running || ms - motion < 315) && document.body.dataset.ready === '1'
+    const fast =
+      software &&
+      (warp.running || warp.battle.moving || ms - motion < 315) &&
+      document.body.dataset.ready === '1'
     const resting = software && !reduced && !moved && ms - motion >= 315 && warm
     const interval = software ? (reduced ? 3800 : 80) : reduced ? 250 : 0
     if (!flight && !moved && fast === low && ms - lastFrame < interval) return

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { spill } from './space.js'
+import { alertLamps } from './combat/exterior.js'
 
 // CPU WebGL fallback for a stationary eye. Keep the depth of the actual
 // room so the helm can occlude the moving artwork, even off axis. The
@@ -12,7 +13,35 @@ export function flightPass(renderer, scene, camera, bow) {
   const project = { value: new T.Matrix4() },
     unproject = { value: new T.Matrix4() }
   const margin = new T.Vector2()
-  function prepare(idle = false) {
+  // Portrait tracking changes yaw continuously. Reuse the existing depth
+  // image while all four new corners fit, with space for recoil and drift.
+  const crop = new T.Matrix4(),
+    corner = new T.Vector3()
+  let tracking = false,
+    trackAspect = 0
+  function coversView() {
+    if (
+      !valid ||
+      trackAspect !== camera.aspect ||
+      !rest.position.equals(camera.position) ||
+      rest.fov !== camera.fov
+    )
+      return false
+    camera.updateMatrixWorld()
+    crop
+      .multiplyMatrices(rest.projectionMatrix, rest.matrixWorldInverse)
+      .multiply(camera.matrixWorld)
+      .multiply(camera.projectionMatrixInverse)
+    for (let i = 0; i < 4; i++) {
+      corner.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0).applyMatrix4(crop)
+      if (corner.z > 1 || Math.abs(corner.x) > 0.82 || Math.abs(corner.y) > 0.85) return false
+    }
+    return true
+  }
+  function prepare(idle = false, track = false) {
+    if (track && tracking && coversView()) return rest
+    tracking = track
+    trackAspect = camera.aspect
     rest.copy(camera, false)
     // A forward stretch exposes more scenery above the helm at launch.
     // Reserve per-axis headroom once per pose, including at maximum zoom.
@@ -55,6 +84,7 @@ export function flightPass(renderer, scene, camera, bow) {
         base: { value: target.texture },
         depths: { value: target.depthTexture },
         spill,
+        alertLamps,
         project,
         unproject,
       },
@@ -66,6 +96,7 @@ export function flightPass(renderer, scene, camera, bow) {
       varying vec2 tc;
       uniform sampler2D base,depths;
       uniform vec3 spill,light;
+      uniform float alertLamps;
       uniform mat4 project,unproject;
       void main(){
         vec4 v=project*vec4(tc*2.-1.,0.,1.);
@@ -76,6 +107,7 @@ export function flightPass(renderer, scene, camera, bow) {
         gl_FragDepth=depth>=1.?1.:clamp(pos.z/pos.w*.5+.5,0.,1.);
         vec3 c=texture2D(base,uv).rgb;
         float beam=.18+.82*light.z*(1.-smoothstep(.28,.85,length(tc-light.xy)));
+        c+=alertLamps*(vec3(.024,.003,.002)+c*vec3(.22,-.43,-.49));
         c+=spill*(.057+.43*c)*beam;
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
@@ -98,6 +130,8 @@ export function flightPass(renderer, scene, camera, bow) {
       target.setSize(size.x, size.y)
       previous.copy(matrix)
       rest.layers.set(fixed)
+      const warning = alertLamps.value
+      alertLamps.value = 0
       tint.copy(spill.value)
       spill.value.setScalar(0)
       valid = false
@@ -108,6 +142,7 @@ export function flightPass(renderer, scene, camera, bow) {
         valid = true
       } finally {
         renderer.setRenderTarget(output)
+        alertLamps.value = warning
         spill.value.copy(tint)
       }
     }

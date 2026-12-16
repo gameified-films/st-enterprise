@@ -1,6 +1,7 @@
 """Assemble the optional static gallery edition in a new build/ directory."""
 from pathlib import Path
 from base64 import b64encode
+from hashlib import sha256
 from shutil import copyfile
 import re
 import json
@@ -110,7 +111,9 @@ source=source.replace('  </body>', '''    <script>
       }, () => { document.getElementById('mediaError').hidden = false })
     </script>
   </body>''')
-source=source.replace('src="./assets/bridge.js"','src="./assets/bridge.js?v=19"')
+# Keep the stable path, invalidating cached code only when the shipped bytes change.
+version = sha256(code.encode()).hexdigest()[:12]
+source = source.replace('src="./assets/bridge.js"', f'src="./assets/bridge.js?v={version}"')
 
 copies = {
     guide: "AGENTS.md",

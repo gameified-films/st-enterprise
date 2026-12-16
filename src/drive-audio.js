@@ -42,7 +42,7 @@ function envelope(param, points, origin, now, exponential = false) {
 
 // Each event has an isolated output fader. One shared short early-reflection
 // path lends weight to small transients without blurring the centered impact.
-function instrument(ctx, dest, air, start, offset = 0) {
+export function instrument(ctx, dest, air, start, offset = 0) {
   const bus = gain(ctx, dest, 1)
   const origin = start - offset
   const sources = []

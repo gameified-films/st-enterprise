@@ -3,7 +3,7 @@
 Please credit [gameified-films](https://github.com/gameified-films/uss-enterprise) and link to this repository when sharing your version. See the [agent guide](AGENTS.md) for example credit, scene ideas and setup. A pull request lets the maintainer review a change for inclusion in the original game.
 
 1. Fork [gameified-films/uss-enterprise](https://github.com/gameified-films/uss-enterprise) on GitHub, clone your fork and open the project folder.
-2. Start from the current upstream `main`. For a new clone, run the commands below.
+2. Start from the current upstream `main` for the original walkthrough. For Kharon combat work, use `upstream/dev-beta` as the starting point in the commands below.
 
    ```sh
    git remote add upstream https://github.com/gameified-films/uss-enterprise.git
@@ -15,7 +15,8 @@ Please credit [gameified-films](https://github.com/gameified-films/uss-enterpris
    ```
 
 3. Choose **Enter bridge** at [localhost:3000](http://localhost:3000). Check the doors, movement, seats, forward window and pause menu. Test your changes on the controls and screen sizes they affect. The first online build downloads the opening. Run `npm run media` for all ten [game recordings](AGENTS.md#game-recordings). With Chromium available, run `npm run offline` followed by `npm test`. Check flight changes with `node tests/warp.mjs` and sound changes with `node tests/drive-audio.mjs`.
+   For the Kharon beta, test both a damaged retreat and a rematch. Run `node tests/encounter.mjs`, `node tests/combat.mjs` and `node tests/combat-audio.mjs`.
 4. Review `git diff --cached` and your commit identity before committing. Keep credentials, personal information, video exports, private audio sources, dependencies and generated builds out of the pull request. Include the source and redistribution terms for any new third-party assets.
-5. Push your branch with `git push -u origin improve-bridge`. Open a pull request against **gameified-films/uss-enterprise → main**. Describe the change and checks performed, mention skipped tests and include screenshots for visual changes. Follow the repository's review and branch protection rules.
+5. Push your branch with `git push -u origin improve-bridge`. Open a pull request against **gameified-films/uss-enterprise → main** for the original walkthrough or target **dev-beta** for changes that require the combat code. Describe the change and checks performed, mention skipped tests and include screenshots for visual changes. Follow the repository's review and branch protection rules.
 
 This project has no license for its original code or artwork. Third-party notices still apply.

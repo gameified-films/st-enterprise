@@ -1,4 +1,7 @@
 import * as THREE from 'three'
+import { combatUniforms } from './combat/exterior.js'
+import { maxScars } from './combat/encounter.js'
+import damage from './combat/damage.glsl?raw'
 import driveField from './drive.glsl?raw'
 import { voyage } from './voyage.js'
 import { celestial } from './celestial.js'
@@ -58,6 +61,8 @@ const fragmentShader = /* glsl */ `
   ${celestial}
   ${driveField}
   ${voyage}
+  #define MAX_SCARS ${maxScars}
+  ${damage}
 
   // Tilt the polar axis into the image so we can watch weather systems
   // move across the ocean instead of looking straight down at the pole.
@@ -127,13 +132,24 @@ const fragmentShader = /* glsl */ `
 
   // The shallow forward saucer slopes away from the bridge. Intersect the
   // deck in world units so the bow moves against the stars when leaning in.
-  vec3 saucer(vec3 sky, vec3 ray) {
+  vec3 saucer(vec3 sky, vec3 ray, out vec2 deckHit) {
     float dist = (cameraPosition.y + 1.12) / max(.0001,-ray.y - .105*length(ray.xz));
     vec2 hit = cameraPosition.xz + dist*ray.xz;
     // The parabolic rim falls away toward both sides of the bow.
     for(int i=0;i<3;i++) {
       dist = (cameraPosition.y+1.12+.105*length(hit)+.00085*hit.x*hit.x)/max(.0001,-ray.y);
       hit = cameraPosition.xz + min(120.,dist)*ray.xz;
+    }
+    // At a glancing angle, fixed-point iteration converges slowly.
+    // Refine the intersection so the outer lip of a breach
+    // meets the matching 3D fragment even when seen from off the centerline.
+    if (battleTime>=0. && ray.y<-.09 && dist<115.) {
+      for(int i=0;i<3;i++){
+        float height=cameraPosition.y+dist*ray.y+1.12+.105*length(hit)+.00085*hit.x*hit.x;
+        float slope=ray.y+.105*dot(hit,ray.xz)/max(.1,length(hit))+.0017*hit.x*ray.x;
+        dist=clamp(dist-height/min(-.005,slope),0.,130.);
+        hit=cameraPosition.xz+dist*ray.xz;
+      }
     }
     float radial = length(hit);
     float a = atan(hit.x,-hit.y);
@@ -161,7 +177,7 @@ const fragmentShader = /* glsl */ `
     plating += bay*windows*vec3(.5,.73,.95);
     // Bright silver reflection on the curved paint, and deck running lights.
     float glintX = destination<.5 ? -.086 : destination<1.5 ? -.29 : destination<2.5 ? .156 :
-                  destination<3.5 ? -.172 : destination<4.5 ? .048 : destination<5.5 ? -.113 : .122;
+                  destination<3.5 ? -.172 : destination<4.5 ? .048 : destination<5.5 ? -.113 : destination<6.5 ? .122 : -.36;
     glintX=(glintX+courseView.x-heading*.86)*(1.-flight.x);
     float spec = exp(-16.*abs(ray.x-glintX+a*.24+.022*(noise-.5)));
     spec *= (.08+.89*smoothstep(10.,60.,radial))*(.6+.4*noise);
@@ -206,6 +222,8 @@ const fragmentShader = /* glsl */ `
 
     float hull = 1.-smoothstep(69.65,70.,radial);
     plating+=spill*(.09+.35*smoothstep(10.,72.,radial)+.32*spec);
+    if(wounds>0) breakPlating(hit,plating,hull);
+    deckHit=vec2(-dist*ray.z,hull);
     vec3 col = mix(sky,plating,hull);
     vec3 lamp = normalize(vec3(0.,-8.31,-68.8)-cameraPosition);
     vec2 d = (ray.xy-lamp.xy)*vec2(.74,1.);
@@ -261,7 +279,7 @@ const fragmentShader = /* glsl */ `
     // Below the steepest possible rim, the opaque bow replaces the sky.
     if(ray.y > -.27 && flight.x<1.) {
       if(destination>.5) {
-        color=newSystem(angle);
+        color=newSystem(angle+distortSky(ray));
         if(courseView.z>.5) color=cloudBank(angle,color);
       }
       else {
@@ -309,7 +327,9 @@ const fragmentShader = /* glsl */ `
       vec3 tracks=stellar(fieldPoint,7.1-1.13*approach.y,1.14*speed,.52,px);
       color+=vec3(.65,.81,1.)*(1.-exp(-tracks))*.67*speed*(1.-flight.x);
     }
-    color = saucer(color,ray);
+    vec2 deckHit;
+    color = saucer(color,ray,deckHit);
+    color = battleView(color,ray,deckHit);
     if(destination<.5 && flight.x<1.) color += sunrise(p - sun, altitude)*(1.-flight.x);
     color = color*vec3(.956,.987,1.) + glazing(ray);
     // Convert the shaded glass to the linear post-process target.
@@ -349,6 +369,7 @@ export function makeSpace(width, height) {
   bow.value.anisotropy = 8
   const material = new THREE.ShaderMaterial({
     uniforms: {
+      ...combatUniforms,
       bow,
       flight,
       heading,
@@ -391,6 +412,7 @@ const tint = [
   [0.18, 0.085, 0.034],
   [0.091, 0.052, 0.17],
   [0.018, 0.117, 0.173],
+  [0.17, 0.042, 0.017],
 ]
 export function updateSpace(timeSeconds, flaresEnabled = true, state = { system: 0 }, sky = null, view = null) {
   const { system, field = 0, visibility = 0, light = 0, charge = 0, reduced = false } = state

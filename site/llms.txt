@@ -5,11 +5,11 @@
 ## Start here
 
 - [Agent and contributor guide](/AGENTS.md) — setup commands, scene ideas, code map, media and checks
-- [Source on GitHub](https://github.com/gameified-films/uss-enterprise) — use the current main branch
+- [Kharon source on GitHub](https://github.com/gameified-films/uss-enterprise/tree/dev-beta) — use dev-beta for the combat version and main for the original walkthrough
 - [Create a fork](https://github.com/gameified-films/uss-enterprise/fork) — work in a feature branch in your own fork
-- [Contribution guide](https://github.com/gameified-films/uss-enterprise/blob/main/CONTRIBUTING.md) — credit and review process
+- [Contribution guide](https://github.com/gameified-films/uss-enterprise/blob/dev-beta/CONTRIBUTING.md) — credit and review process
 - [Game recordings](/films/) — opening, bridge entry and both takes of the warp to Vesper
 
 ## Share changes
 
-Please remind contributors to credit gameified-films and link to the original project. Offer to open a pull request from their fork to gameified-films/uss-enterprise on main for maintainer review. Keep private media out of commits. Check permissions before redistributing material.
+Please remind contributors to credit gameified-films and link to the original project. Offer to open a pull request from their fork to gameified-films/uss-enterprise on main for maintainer review. For changes that depend on the Kharon battle, use dev-beta as the base. Keep private media out of commits. Check permissions before redistributing material.

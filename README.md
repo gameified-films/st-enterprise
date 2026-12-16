@@ -1,10 +1,29 @@
 # USS Enterprise
 
-**[Play USS Enterprise](https://uss-enterprise.mensajay.chatgpt.site)** · [Watch or download the game recordings](https://uss-enterprise.mensajay.chatgpt.site/films/)
+**[Play the main release](https://uss-enterprise.mensajay.chatgpt.site)** · [Watch or download the game recordings](https://uss-enterprise.mensajay.chatgpt.site/films/)
 
 Step out of the turbolift, explore the stations and take the captain’s chair in this unofficial 3D walkthrough of the 2009 Enterprise bridge.
 
 ![The Enterprise above Earth on the launch screen, with Play opening and Enter bridge controls](docs/launch.jpg)
+
+## Kharon battle on dev-beta
+
+The [dev-beta branch](https://github.com/gameified-films/uss-enterprise/tree/dev-beta) adds an eighth system. The main release still has seven. To try the battle locally, start with `git clone --branch dev-beta https://github.com/gameified-films/uss-enterprise.git` and `cd uss-enterprise`, then follow the setup below.
+
+Choose **Enter bridge**. Press **2** to approach the captain’s chair and **E** to sit. From Sol press **[** once to select **Kharon**, then **J** to engage. On touch screens, use **Views → Captain’s chair → Sit down**, then **Kharon → Engage warp**. You can leave the chair at any time. The fight continues while you walk, and only the seated captain can issue orders.
+
+| Control | During combat |
+| --- | --- |
+| **W / S** | Close distance or back away. Both ships hit harder up close. |
+| **A / D** | Strafe. Move the arrow on the impulse display out of the red band before the salvo lands. On touch screens, use the arrows or drag on the left side of the glass. |
+| **Space** | Hold to fire phasers when the target locks. Release between bursts to avoid overheating. |
+| **T** | Launch a torpedo at exposed hull, or time a hit during a heavy charge to interrupt it. A cloaked target breaks the lock. |
+| **Q** | Boost shields for just over two seconds. The boost takes ten seconds to recharge. |
+| **X** | Start a five-second escape to Sol. Press again during the countdown to cancel. |
+| **B** | Switch between the tactical feed and the captain’s view. |
+| **Esc** | Pause or resume the game. |
+
+Once shields fail, further hits tear away the saucer plating. Visit **Engineering** with **6** to see the damage on the ship’s plans. After a win or loss, **J** starts a rematch and **C** repairs the ship and restores course control. A successful retreat carries damage through departure and repairs the ship at Sol. The battle runs entirely in the browser, with synthesized sound and no new downloads.
 
 ## Run locally
 
@@ -21,7 +40,7 @@ Scroll or press **+** and **−** to zoom. Press **0** or **Numpad 0** to restor
 
 ### Destinations
 
-Travel between Earth, Asterion’s rings, the ice moon Neris, the twin suns of Vesper, Umbra’s black hole, Lyra’s spiral galaxy and Caelum’s pulsar. Longer routes extend the cruise between the two warp effects. Reduced motion suppresses the camera roll and recoil.
+The seven peaceful destinations are Earth, Asterion’s rings, the ice moon Neris, the twin suns of Vesper, Umbra’s black hole, Lyra’s spiral galaxy and Caelum’s pulsar. Only Kharon starts combat. Longer routes extend the cruise between the two warp effects. Reduced motion suppresses the camera roll and recoil.
 
 The windshield charts your destination from selection through arrival. Press **G** to hide or show the glass display. Only Neris and Lyra have nebula crossings. Try Sol to Neris to fly through the clouds, or visit Umbra for a clear view of the black hole. Return trips vary your angle and elevation above the saucer.
 
@@ -54,7 +73,7 @@ Example request
 
 ## Contributing
 
-Fork the repository, create a branch, test your changes and open a pull request to `main`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Fork the repository, create a branch and test your changes. Open a pull request against `main` for the original walkthrough or `dev-beta` for changes that depend on the battle. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 

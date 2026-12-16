@@ -1,9 +1,13 @@
 import * as THREE from 'three'
+import { combatUniforms } from './combat/exterior.js'
+import { maxScars } from './combat/encounter.js'
 
 // Each display is painted once. The sweep, pulse and sensor traces run on the
 // GPU, sharing one clock across all stations, even when instanced.
 const displays = new Map()
 const seconds = { value: 0 }
+const readiness = { value: new THREE.Vector4() }
+const contact = { value: new THREE.Vector2() }
 const sizes = {
   helm: [1024, 512],
   keys: [768, 192],
@@ -15,8 +19,18 @@ const sizes = {
 }
 const mode = { keys: 0, helm: 1, wide: 2, square: 3, vertical: 4, panorama: 2, dial: 5 }
 
-export function updatePanels(timeSeconds) {
+export function updatePanels(timeSeconds, battle, reduced = false) {
   seconds.value = timeSeconds
+  if (battle) {
+    const s = battle
+    readiness.value.set(
+      s.phase === 'victory' ? 0 : reduced ? 0.66 : 0.62 + 0.25 * Math.sin(s.time * 3.44),
+      s.shield * 0.01,
+      s.hull * 0.01,
+      s.lock ? s.visibility : 0,
+    )
+    contact.value.set(s.target.x / 160, Math.min(1, -s.target.z / 230))
+  } else readiness.value.setScalar(0)
 }
 
 export function panel(kind, variant = 0) {
@@ -25,7 +39,7 @@ export function panel(kind, variant = 0) {
   if (!displays.has(id)) {
     const canvas = document.createElement('canvas')
     ;[canvas.width, canvas.height] = sizes[kind]
-    draw(canvas, kind, v)
+    const planUV = draw(canvas, kind, v)
     const map = new THREE.CanvasTexture(canvas)
     map.colorSpace = THREE.SRGBColorSpace
     map.anisotropy = 4
@@ -34,11 +48,20 @@ export function panel(kind, variant = 0) {
     mat.userData.animatedPanel = true
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.screenTime = seconds
+      shader.uniforms.planUV = { value: planUV }
+      shader.uniforms.wounds = combatUniforms.wounds
+      shader.uniforms.scars = combatUniforms.scars
+      shader.uniforms.readiness = readiness
+      shader.uniforms.contact = contact
       shader.uniforms.displayType = { value: mode[kind] }
       shader.uniforms.channel = { value: v }
       shader.fragmentShader =
         `
         uniform float screenTime, displayType, channel;
+        uniform vec4 readiness, planUV;
+        uniform int wounds;
+        uniform vec4 scars[${maxScars}];
+        uniform vec2 contact;
       ` +
         shader.fragmentShader.replace(
           '#include <map_fragment>',
@@ -56,6 +79,11 @@ export function panel(kind, variant = 0) {
           if (displayType == 4.) planar = (screenUV - vec2(.5, .45)) * vec2(.78, 1.5);
           float d = length(planar);
           if (d < .353) {
+            if(readiness.w>0.) {
+              float mark=length(planar-vec2(contact.x*.58,-contact.y*.235));
+              float ring=1.-smoothstep(.003,.009,abs(mark-.042));
+              diffuseColor.rgb+=readiness.w*vec3(1.45,.20,.053)*(ring+exp(-84.*mark));
+            }
             float a = clk*.55;
             float s = dot(planar, vec2(cos(a), sin(a)));
             float trail = max(0., 1. - abs(s) * 29.);
@@ -69,6 +97,39 @@ export function panel(kind, variant = 0) {
           float band = max(0.,1. - abs(p+.03)*10.);
           diffuseColor.rgb += vec3(.04, .21, .34) * (beam + band*band*.12)
                * smoothstep(.08,.14,screenUV.y) * (1.-smoothstep(.84,.91,screenUV.y));
+        }
+        if(planUV.z>0. && wounds>0){
+          // The bow points left on plan drawings. Project each real
+          // fracture onto the drawing, sharing the glass's XZ buffer.
+          vec2 local=(screenUV-planUV.xy)*planUV.zw;
+          if(length(local)<84.){
+            float strength=0.;
+            float circle=0.;
+            for(int i=0;i<${maxScars};i++){
+              if(i>=wounds)break;
+              vec4 hit=scars[i];
+              float r=length(local-vec2(hit.y,-hit.x))/hit.z;
+              float alert=1.-smoothstep(.36,2.,hit.w);
+              strength=max(strength,(1.+.9*alert)*exp(-.087*r));
+              circle=max(circle,(1.-smoothstep(1.,3.,abs(r-9.-alert*5.))));
+            }
+            diffuseColor.rgb*=1.-.72*smoothstep(.15,.59,strength);
+            diffuseColor.rgb+=vec3(1.,.048,.009)*1.83*strength+vec3(1.,.46,.083)*circle;
+          }
+        }
+        if(readiness.x>0.){
+          vec2 edge=min(screenUV,1.-screenUV);
+          float border=1.-smoothstep(.002,.015,min(edge.x,edge.y));
+          float glow=exp(-21.*edge.y);
+          diffuseColor.rgb+=readiness.x*vec3(.87,.054,.008)*(.32*glow+border*.91);
+          if(displayType>0. && screenUV.x>.075 && screenUV.x<.925 && screenUV.y>.86 && screenUV.y<.927){
+            float f=(screenUV.x-.075)/.85;
+            bool shield=screenUV.y<.893;
+            float fill=shield?readiness.y:readiness.z;
+            vec3 tint=fill<.22?vec3(1.,.051,.012):shield?vec3(.08,.72,1.):vec3(.91,.74,.43);
+            float level=step(f,fill)*step(.105,fract(f*32.));
+            diffuseColor.rgb=.20*diffuseColor.rgb+tint*level*.72;
+          }
         }
       `,
         )
@@ -105,6 +166,7 @@ function draw(canvas, kind, v) {
   const C = canvas.getContext('2d', { alpha: false, willReadFrequently: true })
   const W = canvas.width,
     H = canvas.height
+  const planUV = new THREE.Vector4(0, 0, 0, 0)
   const names = tabs[v]
   let seed = 32113 + 27027 * v
   const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
@@ -816,6 +878,10 @@ function draw(canvas, kind, v) {
     ring(45, 0, 72, cyan, 2, 0, tau, 0.25)
     line(aqua, 3, 119, 0, 197, 0)
     C.translate(-184, 0)
+    // Capture the actual painted center and scale on all panel sizes.
+    const m = C.getTransform()
+    const radius = 167 * m.a
+    planUV.set(m.e / W, m.f / H, (70 * W) / radius, (70 * H) / radius)
     disk(0, 0, 167, shell)
     for (const r of [27, 37, 48, 64, 73, 94, 118, 125, 150, 162, 169]) ring(0, 0, r, ice, r % 2 ? 0.9 : 2)
     ticks(0, 0, 144, 72, 10, cyan, 6)
@@ -1035,6 +1101,7 @@ function draw(canvas, kind, v) {
   // Silk-screened glass, with a very faint phosphor line structure.
   for (let y = 1; y < H; y += 3) rect(0, y, W, 1, '#00091814')
   rect(0, 0, W, H, shade(0, H, '#efffff16', '#e9f7ff00', '#000e1b0b'))
+  return planUV
 }
 
 const glyphs = {

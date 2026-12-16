@@ -1,4 +1,5 @@
 import './warp.css'
+import { commandDeck } from './combat/command.js'
 import { approachFor } from './approach.js'
 import { arrivalRoll, settleSeconds } from './inertia.js'
 import { systems, duration, drop, exitHit, transitDelay, recovery, bearing, flightFrame } from './course.js'
@@ -17,6 +18,7 @@ export function createWarp(ui, reduced, manual) {
     target = null,
     aboard = false,
     running = false,
+    evacuation = null,
     elapsed = 0,
     cancelled = null
   let previousPhase = '',
@@ -25,15 +27,32 @@ export function createWarp(ui, reduced, manual) {
   // A short bank can outlast the flight controls. Keep it on the paused
   // flight clock so standing up or plotting another course cannot reset it.
   const roll = { angle: 0, seconds: Infinity }
-  let extra = 0, nextRoll = 0
+  let extra = 0,
+    nextRoll = 0
   const visits = new Uint32Array(systems.length)
-  let orbit = null, inbound = null, arrivalAge = Infinity
+  let orbit = null,
+    inbound = null,
+    arrivalAge = Infinity
   let frame = { system: 0 },
     baseBearing = 84
+  const battle = commandDeck(ui, manual, (action, ship) => {
+    if (aboard) {
+      nav.unlock()
+      nav.combatView()
+    }
+    if (action === 'retreat') {
+      target = 0
+      engageWarp(ship)
+    } else if (action === 'course') {
+      ui.notice('Repair complete · Course control')
+      update()
+    }
+    view.focus({ preventScroll: true })
+  })
   const options = systems.map((system, i) => {
     const b = document.createElement('button')
     b.type = 'button'
-    b.className = 'system'
+    b.className = system.hostile ? 'system hostile' : 'system'
     b.setAttribute('aria-pressed', 'false')
     b.dataset.system = i
     b.innerHTML =
@@ -54,29 +73,38 @@ export function createWarp(ui, reduced, manual) {
   const playing = () => !el('experience').inert && !document.hidden
   const isOpen = () => aboard && playing()
   function updateCancel() {
-    abort.disabled = !aboard || !running || cancelled !== null || elapsed >= drop + extra
+    abort.disabled = !aboard || !running || !!evacuation || cancelled !== null || elapsed >= drop + extra
     abort.hidden = abort.disabled
   }
   function update() {
     dirty = true
-    panel.hidden = !aboard
+    panel.hidden = !aboard || battle.active
     tray.classList.toggle('captain', aboard)
     tray.classList.toggle('travelling', running)
-    el('replay').disabled = running
+    el('replay').disabled = running || battle.active
     updateCancel()
     el('setCourse').hidden = running
     el('transit').hidden = !running
     el('location').textContent = systems[current].name
+    panel.classList.toggle('danger', !!systems[target]?.hostile)
+    el('briefing').hidden = !running || cancelled !== null || !systems[target]?.hostile
     for (const [i, b] of options.entries()) {
       b.hidden = i === current
       b.disabled = !aboard || i === current || running
       b.setAttribute('aria-pressed', String(target === i))
     }
     engage.disabled = !aboard || running || target === null || target === current
-    if (!running) announce(target === null ? 'Select destination' : 'Course to ' + systems[target].name)
+    if (!running)
+      announce(
+        target === null
+          ? 'Select destination'
+          : systems[target].hostile
+            ? 'Combat zone'
+            : 'Course to ' + systems[target].name,
+      )
   }
   function select(i) {
-    if (!isOpen() || running || !systems[i] || i === current) return
+    if (!isOpen() || battle.active || running || !systems[i] || i === current) return
     if (i === target) return cancel()
     if (target === null) fadeEntryCue()
     target = i
@@ -87,6 +115,7 @@ export function createWarp(ui, reduced, manual) {
   function command(inChair) {
     if (aboard === inChair) return
     aboard = inChair
+    battle.enable(aboard)
     if (!running) target = null
     if (aboard) {
       ui.escape()
@@ -103,17 +132,21 @@ export function createWarp(ui, reduced, manual) {
     }
     update()
   }
-  function engageWarp() {
-    if (!isOpen() || running || target === null || target === current) return
+  function engageWarp(withdrawal = null) {
+    if ((!isOpen() && !withdrawal) || battle.active || running || target === null || target === current)
+      return
     ui.dismiss()
     ui.notice('')
     nav.reset()
-    nav.unlock()
-    nav.aimForward()
+    if (aboard) {
+      nav.unlock()
+      nav.aimForward()
+    }
     inbound = approachFor(current, target, visits[target])
     arrivalAge = Infinity
     nextRoll = reduced ? 0 : arrivalRoll()
     running = true
+    evacuation = withdrawal
     elapsed = 0
     cancelled = null
     previousPhase = ''
@@ -126,7 +159,7 @@ export function createWarp(ui, reduced, manual) {
     sample()
   }
   function cancel() {
-    if (!isOpen()) return
+    if (!isOpen() || evacuation) return
     if (!running && target !== null) {
       target = null
       playAction('cancel')
@@ -136,6 +169,7 @@ export function createWarp(ui, reduced, manual) {
     if (running && !manual) syncTime()
     if (!running || cancelled !== null || elapsed >= drop + extra) return
     cancelled = elapsed
+    el('briefing').hidden = true
     releaseSound()
     sample()
     view.focus({ preventScroll: true })
@@ -143,6 +177,7 @@ export function createWarp(ui, reduced, manual) {
   function finish() {
     const aborted = cancelled !== null
     running = false
+    evacuation = null
     if (!aborted) {
       current = target
       orbit = inbound
@@ -155,14 +190,28 @@ export function createWarp(ui, reduced, manual) {
     cancelled = null
     frame = { system: current, bearing: baseBearing }
     endFlightSound()
+    if (!aborted && systems[current].hostile) {
+      arrivalAge = Infinity
+      battle.start()
+      if (aboard) nav.combatView(true)
+    }
     dirty = true
     update()
-    ui.notice(aborted ? 'Course cancelled · ' + systems[current].name : 'Arrived · ' + systems[current].name)
+    if (!battle.active)
+      ui.notice(
+        aborted ? 'Course cancelled · ' + systems[current].name : 'Arrived · ' + systems[current].name,
+      )
   }
   function sample() {
     if (!running) return
     if (elapsed >= (cancelled === null ? duration + extra : cancelled + recovery(cancelled))) return finish()
     frame = flightFrame(current, target, elapsed, reduced, cancelled, extra)
+    if (evacuation) {
+      // The order has already succeeded. Let the last sparks die down,
+      // carrying damage through the turn until the return jump to Sol.
+      evacuation.time = evacuation.end + elapsed
+      if (frame.arrival) evacuation = null
+    }
     frame.bearing = bearing(baseBearing, target, frame.heading, frame.arrival)
     frame.compass = frame.arrival ? frame.bearing : baseBearing + (frame.heading * 180) / Math.PI
     const readout = 'HDG ' + String(frame.bearing).padStart(3, '0') + '°'
@@ -170,6 +219,11 @@ export function createWarp(ui, reduced, manual) {
     if (frame.phase !== previousPhase) {
       previousPhase = frame.phase
       announce(frame.phase)
+      if (systems[target]?.hostile && cancelled === null) {
+        el('briefing').textContent = frame.arrival
+          ? 'Stay in command to fight. Boost shields against plasma.'
+          : 'Hostile orbit. Use phasers on shields, then torpedoes on the hull.'
+      }
       updateCancel()
     }
     const p =
@@ -186,6 +240,12 @@ export function createWarp(ui, reduced, manual) {
       dirty = true
     }
     if (roll.seconds < settleSeconds + 0.5) roll.seconds += dt
+    if (battle.active) {
+      const moving = battle.moving
+      battle.advance(dt)
+      dirty ||= moving
+      return
+    }
     if (!running) return
     elapsed += dt
     if (cancelled === null && !reduced && elapsed >= drop + extra) {
@@ -200,7 +260,8 @@ export function createWarp(ui, reduced, manual) {
   function tick(dt) {
     if (!manual) {
       if (running) syncTime()
-      else if (roll.seconds < settleSeconds + 0.5 || arrivalAge < 7) advance(dt)
+      else if (battle.active || roll.seconds < settleSeconds + 0.5 || arrivalAge < 7)
+        advance(battle.active ? Math.min(0.25, dt) : dt)
     }
     const refresh = running || dirty
     dirty = false
@@ -208,7 +269,10 @@ export function createWarp(ui, reduced, manual) {
   }
   function reset() {
     if (running) endFlightSound()
+    battle.stop()
+    battle.enable(false)
     running = false
+    evacuation = null
     target = null
     aboard = false
     pointerBack = false
@@ -224,6 +288,7 @@ export function createWarp(ui, reduced, manual) {
   }
   function shortcut(e) {
     if (!isOpen()) return false
+    if (battle.active) return battle.shortcut(e)
     const k = e.code
     const focus = panel.contains(e.target)
     const next = k === 'BracketRight' || (focus && k === 'ArrowRight')
@@ -255,7 +320,7 @@ export function createWarp(ui, reduced, manual) {
     if (focus && e.repeat && ['Space', 'Enter', 'NumpadEnter'].includes(k)) return true
     return false
   }
-  engage.onclick = engageWarp
+  engage.onclick = () => engageWarp()
   abort.onclick = cancel
   update()
   return {
@@ -263,6 +328,7 @@ export function createWarp(ui, reduced, manual) {
       nav = n
     },
     roll,
+    battle,
     command,
     reset,
     tick,
@@ -276,11 +342,14 @@ export function createWarp(ui, reduced, manual) {
     get active() {
       return aboard
     },
+    get encounter() {
+      return battle.state ?? evacuation
+    },
     get view() {
       return frame.arrival ? inbound : orbit
     },
     get destination() {
-      return cancelled !== null ? null : target ?? (arrivalAge < 7 ? current : null)
+      return cancelled !== null ? null : (target ?? (arrivalAge < 7 ? current : null))
     },
     get arrivalAge() {
       return frame.arrival ? elapsed - exitHit - extra : arrivalAge

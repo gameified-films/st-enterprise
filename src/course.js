@@ -19,11 +19,12 @@ export const systems = [
   { name: 'Umbra', body: 'Black hole', id: 'UMB  /  I', color: '#e6ae85' },
   { name: 'Lyra', body: 'Spiral arm', id: 'LYR  /  VII', color: '#b199ff', nebula: true },
   { name: 'Caelum', body: 'Pulsar', id: 'CAE  /  IX', color: '#57cffa' },
+  { name: 'Kharon', body: 'Hostile orbit', id: 'KHR  /  V', color: '#ff785b', hostile: true },
 ]
 
 // Relative chart coordinates. Preserve the same travel time in either
 // direction and keep the turn, the ignition and the final approach intact.
-const chart = [[0, 0], [1, 0], [-1, 2], [2, -2], [-4, -4], [5, 2], [-3, 4]]
+const chart = [[0, 0], [1, 0], [-1, 2], [2, -2], [-4, -4], [5, 2], [-3, 4], [2, 1]]
 export function transitDelay(from, to) {
   const [x, y] = chart[from], [a, b] = chart[to]
   return Math.max(0, Math.round((Math.hypot(a - x, b - y) - 1) * 4) / 4)
@@ -34,7 +35,7 @@ export function ease(a, b, t) {
 }
 // Departure courses relative to the local orbital tangent. Even the
 // shallowest turn clears the largest planet across the entire pane.
-const courses = [107, 96, -104, 115, -111, 99, -108]
+const courses = [107, 96, -104, 115, -111, 99, -108, 112]
 function sweep(x) {
   if (x <= 0) return 0
   if (x >= 1) return 1

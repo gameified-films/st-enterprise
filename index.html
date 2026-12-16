@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#081522" />
     <title>USS Enterprise</title>
-    <meta name="description" content="Walk the USS Enterprise bridge, take the captain’s chair and set a course for seven star systems in this unofficial 3D fan project." />
+    <meta name="description" content="Walk the USS Enterprise bridge, take the captain’s chair and set a course for eight star systems in this unofficial 3D fan project." />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23091122'/%3E%3Cpath d='M9 39 Q14 13 23 6 Q36 18 40 40 L24 28 Z' fill='none' stroke='%23cdeeff' stroke-width='2'/%3E%3C/svg%3E"
@@ -146,6 +146,66 @@
             <strong id="routeTo"></strong>
             <button id="abort" type="button" aria-keyshortcuts="X">Cancel <kbd>X</kbd></button>
           </div>
+          <p id="briefing" hidden></p>
+        </section>
+        <section id="combat" aria-label="Kharon tactical control" hidden>
+          <div id="telemetry">
+            <div class="readings own">
+              <div class="registry"><strong>Enterprise</strong> NCC-1701</div>
+              <div class="resource" id="shield">Shields <b></b><span><i></i></span></div>
+              <div class="resource" id="hull">Hull <b></b><span><i></i></span></div>
+            </div>
+            <div id="alerts">
+              <span id="alertTitle"><i></i> KHARON &nbsp;/&nbsp; <span id="condition">RED ALERT</span></span>
+              <strong id="tacticalStatus"></strong>
+              <span class="sr-only" id="tacticalNotice" role="status"></span>
+            </div>
+            <div class="readings foe">
+              <div class="registry"><strong>Raider</strong> <span id="bearingRange"></span></div>
+              <div class="resource" id="enemyShield">Shields <b></b><span><i></i></span></div>
+              <div class="resource" id="enemyHull">Hull <b></b><span><i></i></span></div>
+            </div>
+          </div>
+          <button type="button" data-order="scope" aria-keyshortcuts="B">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h5m6 0h5v4M4 15v4h5m6 0h5v-4M8 12h8m-4-4v8"/></svg>
+            <span id="viewMode">Chair view</span> <kbd>B</kbd>
+          </button>
+          <div id="orders">
+            <div id="impulsePad" role="group" aria-label="Impulse thrusters">
+              <button type="button" data-order="ahead" aria-label="Forward impulse" aria-keyshortcuts="W">↑<kbd>W</kbd></button>
+              <button type="button" data-order="left" aria-label="Strafe left" aria-keyshortcuts="A">←<kbd>A</kbd></button>
+              <button type="button" data-order="right" aria-label="Strafe right" aria-keyshortcuts="D">→<kbd>D</kbd></button>
+              <button type="button" data-order="astern" aria-label="Reverse impulse" aria-keyshortcuts="S">↓<kbd>S</kbd></button>
+              <small>Impulse</small>
+              <span id="maneuver" aria-hidden="true">
+                <i id="fireLane"></i>
+                <i id="position"></i>
+              </span>
+            </div>
+            <div id="systemsPad">
+              <button type="button" data-order="fire" aria-label="Hold for phasers" aria-keyshortcuts="Space">
+                <span>Phasers <kbd>Space</kbd></span><small></small><i></i>
+              </button>
+              <button type="button" data-order="torpedo" aria-keyshortcuts="T">
+                <span>Torpedo <kbd>T</kbd></span><small></small><i></i>
+              </button>
+              <button type="button" data-order="boost" aria-keyshortcuts="Q">
+                <span>Boost <kbd>Q</kbd></span><small></small><i></i>
+              </button>
+              <button type="button" data-order="escape" aria-keyshortcuts="X">
+                <span>Retreat <kbd>X</kbd></span><small></small><i></i>
+              </button>
+            </div>
+          </div>
+          <div id="outcome" hidden>
+            <span id="resultTitle"></span>
+            <p id="resultStats"></p>
+            <p id="resultNote"></p>
+            <div>
+              <button type="button" data-order="retry" aria-keyshortcuts="J">Rematch <kbd>J</kbd></button>
+              <button type="button" data-order="course" aria-keyshortcuts="C">Repair &amp; navigate <kbd>C</kbd></button>
+            </div>
+          </div>
         </section>
         <div id="tray">
           <aside id="views" class="sheet" hidden aria-label="Bridge viewpoints">
@@ -164,6 +224,8 @@
               Slide your left thumb to walk. Drag on the right to look. Tap Sit down at a station. Tap
               Stand up anytime, even in flight. Only the captain’s chair can plot, engage or cancel a course.
               Return to the chair before deceleration to cancel.
+              At Kharon, steer with impulse or your left thumb. Hold Phasers to drain shields.
+              Use torpedoes on the exposed hull. Strafe or boost against incoming plasma.
             </div>
             <dl>
               <div>
@@ -201,6 +263,22 @@
               <div>
                 <dt>Engage / cancel from captain’s chair</dt>
                 <dd><kbd>J</kbd><span>/</span><kbd>X</kbd></dd>
+              </div>
+              <div>
+                <dt>Kharon · impulse</dt>
+                <dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd>
+              </div>
+              <div>
+                <dt>Phasers (hold) / torpedo</dt>
+                <dd><kbd>Space</kbd><span>/</span><kbd>T</kbd></dd>
+              </div>
+              <div>
+                <dt>Boost shields / retreat to Sol</dt>
+                <dd><kbd>Q</kbd><span>/</span><kbd>X</kbd></dd>
+              </div>
+              <div>
+                <dt>Tactical / chair view</dt>
+                <dd><kbd>B</kbd></dd>
               </div>
               <div>
                 <dt>Zoom</dt>
