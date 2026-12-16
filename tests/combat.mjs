@@ -235,11 +235,16 @@ try {
         ['torpedo', 7],
         ['escape', 8],
       ]) {
-        await chord('touchStart', [trigger, await point(action, id)])
+        const second = await point(action, id)
+        await chord('touchStart', [trigger, second])
         await step(0.05)
-        await chord('touchEnd', [trigger])
+        // Chromium expects the released point here, not the finger still down.
+        await chord('touchEnd', [second])
       }
-      await chord('touchEnd', [])
+      const before = await state()
+      await step(0.38)
+      assert((await state()).hits > before.hits, 'First thumb should still be firing')
+      await chord('touchEnd', [trigger])
       const orders = await state()
       assert(orders.guard > 0 && orders.torpedo > 0 && orders.escape > 0)
       await click(order('escape'))
