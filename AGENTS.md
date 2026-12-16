@@ -43,7 +43,7 @@ npm run dev
 | Game audio and synthesis | `src/drive-audio.js`, `public/sound/`, `public/arrival.m4a`, `scripts/drive/` |
 | Forward view, lighting and audio | `src/space.js`, `src/lens.js`, `src/sound.js`, `public/space/` |
 | Ship model and recording cameras | `cinematic/enterprise.js`, `cinematic/exterior.js`, `cinematic/interior.js`, `cinematic/return.js` |
-| Gameplay recordings | `cinematic/gameplay.mjs`, `cinematic/gameplay.sh`, `scripts/recordings.json` |
+| Gameplay recordings | `cinematic/gameplay.mjs`, `cinematic/walk.mjs`, `cinematic/gameplay.sh`, `scripts/recordings.json` |
 | Recording gallery and player | `site/films/index.html`, `site/playback.js`, `scripts/site.py` |
 | Walkthrough checks and frame measurements | `tests/tour.mjs`, `tests/frame-cost.mjs` |
 
@@ -65,7 +65,7 @@ The game works without the exported videos. Git includes all runtime sound effec
 
 `npm run dev` and `npm run build` fetch the 42-second H.264/AAC opening from the live game into `public/opening.mp4` if it is missing. The helper verifies downloads, keeps user-supplied overrides and updates its own cached copies when the manifest changes. Use `BRIDGE_MEDIA=off` to skip the network request. The bridge works offline without a video.
 
-Run `npm run media` to fetch all nine [game recordings](https://uss-enterprise.mensajay.chatgpt.site/films/) into `public/watch/`. The names start with `wide`, `square` or `portrait`. First Light ends in `-42.mp4`, bridge entry in `-14.mp4` and the flight to Vesper in `-30.mp4`. The paths and SHA-256 checksums live in `scripts/recordings.json`. Leave exported MP4s out of commits.
+Run `npm run media` to fetch all ten [game recordings](https://uss-enterprise.mensajay.chatgpt.site/films/) into `public/watch/`. The names start with `wide`, `square` or `portrait`. First Light ends in `-42.mp4`, bridge entry in `-14.mp4` and the flight to Vesper in `-30.mp4`. The alternate [Bridge walk](https://uss-enterprise.mensajay.chatgpt.site/films/?format=square&cut=walk) is `square-walk.mp4`. The paths and SHA-256 checksums live in `scripts/recordings.json`. Leave exported MP4s out of commits.
 
 Run `npm run build` and then `python3 scripts/site.py` to create a fresh `build/`. Serve it at the web root and check `/films/`, `/AGENTS.md` and `/llms.txt`. Use `node tests/gallery.mjs` to check the recordings and the download links.
 

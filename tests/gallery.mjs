@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 
 const recordings = JSON.parse(readFileSync('scripts/recordings.json', 'utf8'))
 const files = readdirSync('build/films').filter((f) => f.endsWith('.mp4'))
-assert.equal(files.length, 9)
+assert.equal(files.length, 10)
 const sizes = { wide: [1920, 864], square: [1080, 1080], portrait: [1080, 1920] }
 for (const [local, { remote, sha256 }] of Object.entries(recordings)) {
   assert.ok(files.includes(remote))
@@ -49,7 +49,12 @@ try {
       await page.locator('.active a').getAttribute('download'),
       recordings['portrait-30.mp4'].remote,
     )
-    assert.equal(await page.locator('.variant').count(), 9)
+    assert.equal(await page.locator('.variant').count(), files.length)
+    await page.goto(base + '?format=square&cut=walk')
+    assert.equal(
+      await page.locator('.active a').getAttribute('download'),
+      recordings['square-walk.mp4'].remote,
+    )
     if (!apple) {
       for (const width of [
         320, 375, 428, 537, 538, 700, 825, 826, 870, 1024, 1170, 1171, 1280, 1440, 1920, 2560, 3840,
@@ -68,7 +73,8 @@ try {
       await page.setViewportSize({ width: 1440, height: 900 })
     }
     for (const [local, { remote }] of Object.entries(recordings)) {
-      const [format, seconds] = local.split('.')[0].split('-')
+      const [format, cut] = local.split('.')[0].split('-')
+      const seconds = cut === 'walk' ? 30 : Number(cut)
       const link = page.locator('a[download="' + remote + '"]')
       assert.equal(await link.getAttribute('href'), remote)
       await link.locator('..').getByRole('button').click()
@@ -86,7 +92,7 @@ try {
               : film.currentSrc.endsWith(remote))
           )
         },
-        { width: sizes[format][0], height: sizes[format][1], seconds: Number(seconds), remote, apple },
+        { width: sizes[format][0], height: sizes[format][1], seconds, remote, apple },
       )
       // Safari requires a second tap if it had to fetch a blob before playing.
       if (await page.locator('video').evaluate((v) => v.paused))
@@ -101,12 +107,12 @@ try {
         return !v.seeking && v.readyState >= 2 && !v.error
       })
       assert.equal(await page.locator('#problem').isVisible(), false)
-      assert.equal(new URL(page.url()).searchParams.get('cut'), seconds)
+      assert.equal(new URL(page.url()).searchParams.get('cut'), cut)
       assert.equal(new URL(page.url()).searchParams.get('format'), format)
     }
     await page.close()
     console.log(
-      '9 recordings verified using ' +
+      files.length + ' recordings verified using ' +
         (apple ? 'the Apple blob playback path in Chromium' : 'direct MP4 playback'),
     )
   }

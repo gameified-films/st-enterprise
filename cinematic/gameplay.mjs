@@ -1,16 +1,18 @@
-// Record the live game in fixed time. One open-matte take supplies all three crops.
+// Record the live game in fixed time. Entry and Warp supply three crops each. Walk is composed for square.
 // Capture the real controls separately at each device width, so they never get clipped.
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
+import { setupWalk } from './walk.mjs'
 
 const [take, ...samples] = process.argv.slice(2)
-assert.ok(['warp', 'entry', 'controls', 'audio'].includes(take))
+assert.ok(['warp', 'walk', 'entry', 'controls', 'audio'].includes(take))
 const output = resolve(process.env.OUT || 'renders', take)
 mkdirSync(output, { recursive: true })
-const side = Number(process.env.SIDE || 1920)
+const walk = take === 'walk'
+const side = Number(process.env.SIDE || (walk ? 1248 : 1920))
 const frames = (take === 'entry' ? 14 : 30) * 30
 const server = await createServer({
   server: { host: '127.0.0.1', port: 5284, watch: null, hmr: false },
@@ -47,7 +49,7 @@ async function prepare() {
   await page.waitForSelector('body[data-ready]', { timeout: 150000 })
 }
 async function record() {
-  const flight = take === 'warp'
+  const flight = walk || take === 'warp'
   if (flight) {
     await key('2')
     await key('e')
@@ -57,6 +59,7 @@ async function record() {
     // Fixed draw for the game's randomized arrival roll, including on resuming a take.
     Math.random = () => 0.41
   }, side)
+  if (walk) await page.evaluate(setupWalk, frames)
   const begin = Date.now()
   const selected = samples.map(Number)
   for (let i = 0; i < frames; i++) {
@@ -64,8 +67,8 @@ async function record() {
       if (i === 24) await select()
       if (i === 60) await key('j')
       if (i === 84) await key('e')
-      if (i === 95) await page.keyboard.down('w')
-      if (i === 124) await page.keyboard.up('w')
+      if (!walk && i === 95) await page.keyboard.down('w')
+      if (!walk && i === 124) await page.keyboard.up('w')
     } else {
       if (i === 20 || i === 198) await key('e')
       if (i === 57) await page.keyboard.down('w')
@@ -83,25 +86,35 @@ async function record() {
         if (!draw) return
         const pos = c.position.clone(),
           q = c.quaternion.clone()
-        const ease = (a, b) => {
-          const x = Math.min(1, Math.max(0, (i - a) / (b - a)))
-          return x * x * (3 - 2 * x)
-        }
-        if (i === 0 || i === (flight ? 83 : 197)) window.lastPose = pos
-        const past = window.lastPose
-        // Smooth the camera cuts when the actual seat action changes eye position.
-        const moving = flight ? i >= 84 && i < 142 : i >= 20 && i < 224
-        if (flight && i >= 84 && i < 101) c.position.lerp(past, 1 - ease(83, 101))
-        if (!flight) {
-          if (i >= 198 && i < 223) {
-            c.position.lerp(past, 1 - ease(197, 223))
-            c.position.y += 0.25 * Math.sin(Math.PI * ease(197, 223))
+        if (window.walkPoses) {
+          const [x, y, z, pitch, yaw, roll, fov] = window.walkPoses[i]
+          c.position.set(x, y, z)
+          c.rotation.set(pitch, yaw, roll, 'YXZ')
+          c.fov = fov
+          c.updateProjectionMatrix()
+          c.updateMatrixWorld()
+          render(9.5 + i / 30, false, false)
+        } else {
+          const ease = (a, b) => {
+            const x = Math.min(1, Math.max(0, (i - a) / (b - a)))
+            return x * x * (3 - 2 * x)
           }
-          c.rotation.x -= 0.17 * (ease(107, 175) - ease(188, 226))
+          if (i === 0 || i === (flight ? 83 : 197)) window.lastPose = pos
+          const past = window.lastPose
+          // Smooth the camera cuts when the actual seat action changes eye position.
+          const moving = flight ? i >= 84 && i < 142 : i >= 20 && i < 224
+          if (flight && i >= 84 && i < 101) c.position.lerp(past, 1 - ease(83, 101))
+          if (!flight) {
+            if (i >= 198 && i < 223) {
+              c.position.lerp(past, 1 - ease(197, 223))
+              c.position.y += 0.25 * Math.sin(Math.PI * ease(197, 223))
+            }
+            c.rotation.x -= 0.17 * (ease(107, 175) - ease(188, 226))
+          }
+          c.fov = 96
+          c.updateProjectionMatrix()
+          render(9.5 + i / 30, true, !moving)
         }
-        c.fov = 96
-        c.updateProjectionMatrix()
-        render(9.5 + i / 30, true, !moving)
         c.position.copy(pos)
         c.quaternion.copy(q)
         c.updateMatrixWorld()

@@ -41,7 +41,7 @@ h2{font-size:1.14rem;font-weight:550;margin:0;letter-spacing:.01em}
 .symbol{width:35px;display:flex;justify-content:center}
 .symbol i{height:14px;width:30px;border:1.6px solid #9ccaf4;border-radius:3px;background:#36557840}
 #portrait .symbol i{height:26px;width:15px}
-#square .symbol i{height:21px;width:21px}
+#square .symbol i,#walk .symbol i{height:21px;width:21px}
 .track span{line-height:1.45}
 .track em{display:block;color:#9bb0c9;font-style:normal;font-weight:400;font-size:.85rem;font-variant-numeric:tabular-nums}
 .variant{display:flex;align-items:center;border-radius:9px;border:1px solid #99bcde47;background:#12213988;min-height:44px}
@@ -103,19 +103,26 @@ const recordings=[
  [14,'Entry','Entry'],
  [30,'Warp','Warp']
 ]
-const initial=recordings.find(([n])=>String(n)===params.get('cut'))||recordings[0]
+// The alternate camera path is available only as a square recording.
+const walk=[30,'Warp-Bridge-Walk','Walk','walk']
+const request=params.get('cut')
+const initialCut=request==='walk'||recordings.some(([sec])=>String(sec)===request)?request:'42'
+const initialFormat=initialCut==='walk'?'square':formats.find(([id])=>id===params.get('format'))?.[0]||'wide'
 let current
-for(const [id,slug,shape,detail] of formats){
+const rows=[...formats,['walk','Square-1x1','Bridge walk','Square 1:1 · 30 fps']]
+for(const [rowId,slug,shape,detail] of rows){
+ const isWalk=rowId==='walk'
+ const id=isWalk?'square':rowId
  const row=document.createElement('div')
  row.className='row'
- row.id=id
+ row.id=rowId
  row.innerHTML='<div class="track"><div class="symbol" aria-hidden="true"><i></i></div><span>'+shape+'<em>'+detail+'</em></span></div>'
- for(const [sec,title,cut] of recordings){
+ for(const [sec,title,cut,key=String(sec)] of isWalk?[walk]:recordings){
   const file=title+'-'+slug+'-'+sec+'s.mp4'
   const group=document.createElement('div')
   group.className='variant'
-  const name=shape+' · '+(sec===42?'First Light':cut)+' · 0:'+sec
-  const label=shape+' '+cut+', '+sec+' seconds'
+  const name=isWalk?'Square 1:1 · Bridge walk · 0:30':shape+' · '+(sec===42?'First Light':cut)+' · 0:'+sec
+  const label=(isWalk?'Square 1:1 Bridge walk, warp to Vesper':shape+' '+cut)+', '+sec+' seconds'
   group.innerHTML='<button aria-label="Play '+label+'" aria-pressed="false">'+play+cut+' '+sec+'s</button><a href="'+file+'" download="'+file+'" aria-label="Download '+label+'" title="Download '+label+'">'+save+'<span>Download</span></a>'
   const button=group.querySelector('button')
   let ready=false
@@ -134,7 +141,7 @@ for(const [id,slug,shape,detail] of formats){
       now.textContent=name
       if(start) film.play().catch(()=>{ if(current===group) now.textContent='Tap the video to play · 0:'+sec })
     },()=>{document.querySelector('#problem').hidden=false})
-    if(start)history.replaceState(null,'','?format='+id+'&cut='+sec)
+    if(start)history.replaceState(null,'','?format='+id+'&cut='+key)
    }
    else if(start && ready) film.play().catch(()=>{})
    if(start){
@@ -154,7 +161,7 @@ for(const [id,slug,shape,detail] of formats){
   }
   button.onclick=()=>select(true)
   film.addEventListener('playing',()=>{if(current===group) now.textContent=name})
-  if(id===(formats.some(f=>f[0]===params.get('format'))?params.get('format'):'wide') && sec===initial[0])select(false)
+  if(id===initialFormat && key===initialCut)select(false)
   row.append(group)
  }
  document.querySelector('#choices').append(row)

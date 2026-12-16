@@ -1,6 +1,6 @@
 # USS Enterprise
 
-> An unofficial Three.js bridge walkthrough by gameified-films. Start a new scene or modify the game from the editable source. Git includes the full game audio package. Dev and build fetch the opening from the original site. Use `npm run media` for all nine exports.
+> An unofficial Three.js bridge walkthrough by gameified-films. Start a new scene or modify the game from the editable source. Git includes the full game audio package. Dev and build fetch the opening from the original site. Use `npm run media` for all ten exports.
 
 ## Start here
 
@@ -8,7 +8,7 @@
 - [Source on GitHub](https://github.com/gameified-films/uss-enterprise) — use the current main branch
 - [Create a fork](https://github.com/gameified-films/uss-enterprise/fork) — work in a feature branch in your own fork
 - [Contribution guide](https://github.com/gameified-films/uss-enterprise/blob/main/CONTRIBUTING.md) — credit and review process
-- [Game recordings](/films/) — opening, bridge entry and warp to Vesper
+- [Game recordings](/films/) — opening, bridge entry and both takes of the warp to Vesper
 
 ## Share changes
 

@@ -50,6 +50,7 @@
         <option value="42">First Light · 0:42</option>
         <option value="14">Entry · 0:14</option>
         <option value="30">Warp · 0:30</option>
+        <option value="walk">Bridge walk · 0:30</option>
       </select>
     </header>
     <div class="stage">
@@ -77,9 +78,10 @@
     const buttons=[...document.querySelectorAll('button')]
     const params=new URLSearchParams(location.search)
     let shape=buttons.find(button=>button.dataset.shape===params.get('format'))?.dataset.shape||'portrait'
-    if(['14','30'].includes(params.get('cut'))) version.value=params.get('cut')
+    if(['14','30','walk'].includes(params.get('cut'))) version.value=params.get('cut')
     if(params.get('quality')==='hd') quality.value='hd'
     function selectFilm(){
+      if(version.value==='walk') shape='square'
       const oldTime=film.dataset.cut===version.value?film.currentTime:0
       film.dataset.cut=version.value
       const resume=!film.paused && !film.ended
@@ -87,7 +89,7 @@
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.shape===shape)))
       film.dataset.shape=shape
       film.poster=version.value==='42'?shape+'.jpg':''
-      film.setAttribute('aria-label','USS Enterprise, '+shape+', '+version.value+' seconds')
+      film.setAttribute('aria-label','USS Enterprise, '+shape+', '+version.selectedOptions[0].textContent)
       direct.href=shape+'-'+version.value+'.mp4'
       film.src=direct.href
       film.onloadedmetadata=()=>{
@@ -101,6 +103,7 @@
     film.onerror=()=>{error.hidden=false}
     for(const button of buttons)button.onclick=()=>{
       if(shape===button.dataset.shape) return
+      if(version.value==='walk') version.value='30'
       shape=button.dataset.shape
       selectFilm()
     }
