@@ -65,7 +65,7 @@ source=source.replace('preload="auto"','preload="metadata"')
 source=source.replace('<div id="titleCard">','''<div id="titleCard">
         <button type="button" class="library" onclick="location.assign('/films/')">
          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>
-         Films &amp; downloads
+         Clips &amp; downloads
         </button>''')
 source=source.replace('Enter bridge <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>', 'Enter bridge')
 source=source.replace('<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>', '<summary>NCC–1701 &nbsp; / &nbsp; DECK 01</summary>\n              <p><a href="/films/">Watch and download game recordings</a></p>\n              <p><a href="/AGENTS.md" target="_blank" rel="noopener">Fork and edit the bridge (AGENTS.md)</a> · <a href="https://github.com/gameified-films/uss-enterprise" target="_blank" rel="noopener">GitHub source</a></p>')
