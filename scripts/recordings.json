@@ -34,5 +34,9 @@
   "square-30.mp4": {
     "remote": "Warp-Square-1x1-30s.mp4",
     "sha256": "b12582c45d0576700626a00cf4ca0d058e213905ccdb768e1c06a54c7e93c513"
+  },
+  "square-walk.mp4": {
+    "remote": "Warp-Bridge-Walk-Square-1x1-30s.mp4",
+    "sha256": "207ed78d3f7be74131fe7a18231d58589e80a34e5874281a47d0015bbccb2d3f"
   }
 }

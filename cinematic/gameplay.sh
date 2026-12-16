@@ -6,12 +6,19 @@ take=${2:-warp}
 out=${3:-"$root/watch"}
 mkdir -p "$out"
 . cinematic/grade.sh
+audio=$take
+formats=(wide square portrait)
 case "$take" in
-  warp)
+  warp|walk)
     seconds=30
     title='Warp to Vesper'
     actions=('seated 0 23' 'vesper 24 59' 'engaged 60 83')
     gain=1.25
+    if [[ $take == walk ]]; then
+      audio=warp
+      formats=(square)
+      title='Warp to Vesper · Bridge Walk'
+    fi
     ;;
   entry)
     seconds=14
@@ -19,22 +26,29 @@ case "$take" in
     actions=('door 0 19' 'chair 158 197' 'seated 219 419')
     gain=0.88
     ;;
-  *) echo 'Expected warp or entry' >&2; exit 1 ;;
+  *) echo 'Expected warp, walk or entry' >&2; exit 1 ;;
 esac
 for ((i=0;i<30*seconds;i++)); do
   file=$(printf '%s/%s/%04d.jpg' "$root" "$take" "$i")
   [[ -s $file ]] || { echo "Missing $file" >&2; exit 1; }
 done
 base=(-nostdin -y -loglevel error -filter_complex_threads 2 -threads 2 -framerate 30
-  -i "$root/$take/%04d.jpg" -f f32le -ar 48000 -ac 2 -i "$root/audio/$take.f32le")
-for format in wide square portrait; do
+  -i "$root/$take/%04d.jpg" -f f32le -ar 48000 -ac 2 -i "$root/audio/$audio.f32le")
+for format in "${formats[@]}"; do
   case "$format" in
     wide) w=1920; h=864; crop="crop=1920:864:0:468"; rate=4700 ;;
     square) w=1080; h=1080; crop="crop=1664:1664:128:112,scale=1080:1080:flags=lanczos"; rate=3100 ;;
     portrait) w=1080; h=1920; crop="crop=1080:1920:420:0"; rate=4650 ;;
   esac
   inputs=()
+  video="$out/$format-$seconds.mp4"
   graph="[0:v]${GRADE},${crop},setsar=1[shot0]"
+  if [[ $take == walk ]]; then
+    # The walk is already framed for square. Resample once during color conversion.
+    video="$out/square-walk.mp4"
+    rate=5100
+    graph="[0:v]${GRADE/iw:ih/1080:1080:flags=lanczos}[shot0]"
+  fi
   n=0
   for item in "${actions[@]}"; do
     read -r name first last <<< "$item"
@@ -52,6 +66,6 @@ for format in wide square portrait; do
     -c:a aac -ar 48000 -b:a 192k -movflags +faststart -t "$seconds" \
     -metadata title="$title" -metadata artist="Enterprise Bridge 01" \
     -metadata comment="Game recording. Earth, Moon and stars based on Solar System Scope maps, CC BY 4.0. https://www.solarsystemscope.com/textures/ https://creativecommons.org/licenses/by/4.0/" \
-    "$out/$format-$seconds.mp4"
+    "$video"
   echo "Encoded $format $take"
 done

@@ -31,15 +31,16 @@ The repository includes all ten original WAVs, the sound synthesis scripts and t
 
 The MP4s are recordings of the game, captured with scripted cameras. On first use, `npm run dev` or `npm run build` downloads the opening from the [live site](https://uss-enterprise.mensajay.chatgpt.site/films/) and verifies it before saving it as `public/opening.mp4`. Local replacements take precedence. Set `BRIDGE_MEDIA=off` to skip the download. The bridge, warp and in-game audio work without a video.
 
-The gallery has three recordings in widescreen, square and Reels formats.
+The gallery has three recordings in widescreen, square and Reels formats, plus a second square take of the Vesper flight.
 
 | Recording | Length | What happens |
 | --- | --- | --- |
 | [First Light](https://uss-enterprise.mensajay.chatgpt.site/films/?cut=42) | 42 s | Approach the ship, tour the bridge and fly out over the saucer. |
 | [Entry](https://uss-enterprise.mensajay.chatgpt.site/films/?cut=14) | 14 s | Open the lift, walk to the captain’s chair and sit down. |
 | [Warp](https://uss-enterprise.mensajay.chatgpt.site/films/?cut=30) | 30 s | Set a course for Vesper, stand up and watch the turn and arrival from the helm. |
+| [Bridge walk](https://uss-enterprise.mensajay.chatgpt.site/films/?format=square&cut=walk) | 30 s | Walk around the helm during warp and approach the windscreen as Vesper comes into view. Square only. |
 
-Run `npm run media` to fetch all nine MP4s for a local gallery. Then use `npm run build` and `python3 scripts/site.py` with an empty output path to create `build/`. The recordings stay in ignored folders. Each download is checked against `scripts/recordings.json`.
+Run `npm run media` to fetch all ten MP4s for a local gallery. Then use `npm run build` and `python3 scripts/site.py` with an empty output path to create `build/`. The recordings stay in ignored folders. Each download is checked against `scripts/recordings.json`.
 
 See [Recording and sound tools](docs/rendering.md) for the capture workflow and credits.
 

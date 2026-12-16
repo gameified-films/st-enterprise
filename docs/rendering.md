@@ -55,22 +55,26 @@ The exterior uses 8192 × 4096 Earth and Milky Way textures and a 2048 × 1024 M
 
 ### Recording the walk and flight
 
-Install FFmpeg with libx264 and AAC, then use the same Chromium and Node setup as the game. The two gameplay takes use assets already in the repository.
+Install FFmpeg with libx264 and AAC, then use the same Chromium and Node setup as the game. The three gameplay takes use assets already in the repository.
 
 ```sh
 node cinematic/gameplay.mjs controls
 node cinematic/gameplay.mjs audio
 node cinematic/gameplay.mjs entry
 node cinematic/gameplay.mjs warp
+node cinematic/gameplay.mjs walk
 bash cinematic/gameplay.sh renders entry
 bash cinematic/gameplay.sh renders warp
+bash cinematic/gameplay.sh renders walk
 ```
 
 The script uses the development inspection mode to step the game at 30 fps. It presses the same keys a player uses. The camera eases between eye heights at the two seat transitions. A fixed random draw keeps the exit bank consistent across resumed renders. The warp take selects Vesper at 0.8 s, engages at 2 s and leaves the chair at 2.8 s. After walking forward the camera stays at the helm until arrival and recovery are complete.
 
-The capture uses one 1920 × 1920 frame for all crops. Each aspect ratio gets the actual action prompts and course controls at its own viewport width. The sound pass schedules the game’s audio graph with an offline clock. It uses the in-game lift cue for Entry and the Sol-to-Vesper cruise time for Warp.
+Entry and Warp each use a 1920 × 1920 frame for all crops. Each aspect ratio gets the actual action prompts and course controls at its own viewport width. The sound pass schedules the game’s audio graph with an offline clock. It uses the in-game lift cue for Entry and the Sol-to-Vesper cruise time for Warp.
 
-For a quick test, use `OUT=renders/test SIDE=760 node cinematic/gameplay.mjs warp 0 95 520 693 899`. These arguments are frame numbers. Keep test frames separate from final renders. The encoders write the six gameplay files under `renders/watch/`.
+The square Bridge walk follows the same flight and sound timing. Its camera moves along the port side, crosses behind the helm during the jump and rounds the starboard end on the way to the glass. Edit the positions and velocities in `cinematic/walk.mjs`. The recorder checks the walking path against the game’s collision shapes and renders at 1248 × 1248 with the full lighting pass. The encoder scales to 1080 × 1080 and saves `square-walk.mp4`.
+
+For a quick test, use `OUT=renders/test SIDE=760 node cinematic/gameplay.mjs warp 0 95 520 693 899`. These arguments are frame numbers. Keep test frames separate from final renders. The encoders write the seven gameplay files under `renders/watch/`.
 
 To get a complete gallery without rendering, run `npm run media`. To publish your own renders, put the files in `public/watch/`, copy the widescreen opening to `public/opening.mp4`, and update the checksums in `scripts/recordings.json` for the host you control. Use H.264 with stereo AAC, the MP4 fast-start flag and the dimensions listed in the gallery. Run `npm run build`, `python3 scripts/site.py` and `node tests/gallery.mjs` to verify the site before sharing. Keep all exports out of Git.
 
