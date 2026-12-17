@@ -367,6 +367,10 @@ export function raider() {
     side: T.DoubleSide,
     uniforms: {
       clock: { value: 0 },
+      hit: { value: new T.Vector4() },
+      launch: { value: new T.Vector4() },
+      count: { value: 0 },
+      burns: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
       reveal: { value: 0 },
       fracture: { value: 0 },
       damage: { value: 0 },
@@ -396,6 +400,8 @@ export function raider() {
       }`,
     fragmentShader: `
       uniform float clock,reveal,damage,pulse,fracture;
+      uniform vec4 burns[6],hit,launch;
+      uniform int count;
       varying vec3 p,n,c,eye;
       varying vec2 tile;
       float hash(vec2 a) {return fract(sin(dot(a,vec2(17.31,41.43)))*7501.18);}
@@ -426,6 +432,18 @@ export function raider() {
         float scorch=smoothstep(.08,.65,damage)*(1.-smoothstep(.0,3.7,length(p-vec3(4.,2.,4.))+1.1*f));
         scorch+=smoothstep(.47,.89,damage)*(1.-smoothstep(.2,5.,length(p-vec3(-15.,4.,3.))+1.45*f));
         col=mix(col,vec3(.028,.016,.044)+vec3(1.52,.41,.09)*f*f*(.82+.18*sin(3.*clock+p.z)),scorch);
+        for(int i=0;i<6;i++){
+          if(i>=count)break;
+          vec4 mark=burns[i];
+          float d=length(p-mark.xyz)/mark.w+.32*(f-.5);
+          float edge=exp(-abs(d-.72)*7.);
+          vec3 tear=vec3(.032,.02,.033)+vec3(1.1,.29,.026)*edge*(.3+f*f);
+          col=mix(col,tear,1.-smoothstep(.69,1.39,d));
+        }
+        vec3 flare=hit.xyz-p;
+        float wash=hit.w/(1.+.043*dot(flare,flare));
+        col+=wash*vec3(1.42,.23,.08)*(.56+1.5*c);
+        col+=vec3(.25,1.1,.45)*launch.w/(1.+.058*dot(launch.xyz-p,launch.xyz-p));
         vec3 iridescence=mix(vec3(.13,.68,.98),vec3(.24,1.,.65),f);
         vec3 boundary=iridescence*transition*(.26*rim+.66*exp(-19.*abs(cover-reveal)));
         col+=vec3(.48,1.,.65)*pulse*exp(-.14*length(p-vec3(0.,0.,12.)));

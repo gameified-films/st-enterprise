@@ -23,6 +23,7 @@ const actions = {
   KeyQ: 'boost',
   KeyX: 'escape',
   KeyB: 'scope',
+  KeyO: 'orbit',
   KeyJ: 'retry',
   KeyC: 'course',
 }
@@ -58,6 +59,7 @@ export function commandDeck(ui, manual, navigate) {
   let match = null,
     aboard = false,
     tactical = true,
+    exterior = 0,
     result = '',
     count = 0
   const held = new Map()
@@ -77,6 +79,7 @@ export function commandDeck(ui, manual, navigate) {
   function enable(on) {
     release()
     aboard = on
+    if (!on) exterior = 0
     sync()
   }
   function start() {
@@ -86,6 +89,7 @@ export function commandDeck(ui, manual, navigate) {
     match = encounter(manual ? (0.3 + count * 0.313) % 1 : Math.random(), battleSound)
     count++
     tactical = true
+    exterior = 0
     ui.escape()
     ui.interaction()
     ui.notice('')
@@ -112,8 +116,12 @@ export function commandDeck(ui, manual, navigate) {
   function issue(action, token) {
     if (!allowed()) return
     const end = !!match.state.end
-    if (action === 'scope') {
-      tactical = !tactical
+    if (action === 'orbit') {
+      exterior = (exterior + 1) % 3
+      navigate('focus')
+    } else if (action === 'scope') {
+      if (exterior) exterior = 0
+      else tactical = !tactical
       navigate('focus')
     } else if (result && action === 'retry') {
       start()
@@ -188,7 +196,9 @@ export function commandDeck(ui, manual, navigate) {
     )
     pad.hidden = !aboard || !!s.end
     buttons.scope.hidden = !aboard
-    text(el('viewMode'), tactical ? 'Chair view' : 'Tactical view')
+    buttons.orbit.hidden = !aboard
+    text(el('viewMode'), (exterior ? !tactical : tactical) ? 'Chair view' : 'Tactical view')
+    text(el('orbitMode'), ['Exterior', 'Wide view', 'Back inside'][exterior])
     outcome.hidden = !aboard || !result
     for (const b of Object.values(buttons)) if (b.disabled === aboard) b.disabled = !aboard
     for (const [k, m, bar, number] of gauges) {
@@ -380,6 +390,9 @@ export function commandDeck(ui, manual, navigate) {
     },
     get moving() {
       return !!match && (!match.state.end || match.state.time - match.state.end < 3.5)
+    },
+    get exterior() {
+      return match && aboard ? exterior : 0
     },
     get tactical() {
       return !!match && tactical && aboard

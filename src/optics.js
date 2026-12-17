@@ -1,4 +1,5 @@
 import { spill } from './space.js'
+import { breaker } from './combat/response.js'
 import { alertLamps } from './combat/exterior.js'
 import * as T from 'three'
 
@@ -25,7 +26,7 @@ const fragmentShader = /* glsl */ `
   uniform samplerCube probe;
   uniform float span, alertLamps;
   uniform sampler2D tex;
-  uniform vec3 albedo, emit, spill;
+  uniform vec3 albedo, emit, spill, breaker;
   uniform float rough, metalFactor, alpha, floorType;
   uniform int mapped;
   float saturate01(float x){return clamp(x,0.,1.);}
@@ -125,6 +126,9 @@ const fragmentShader = /* glsl */ `
       float red=cove*(.22+.44*facingUp)+edge*(.14+stripe*.58);
       float redReflection=pow(saturate01(dot(normalize(center),R)),6.)+.46*fresnel;
       color*=1.-alertLamps*vec3(.24,.43,.47);
+      color*=1.-breaker.z*.58;
+      float sideWash=clamp(.75+.077*P.x*breaker.x,.36,1.28);
+      color+=breaker.y*sideWash*(.44*base+.063)*vec3(1.,.92,.78);
       color+=alertLamps*vec3(.78,.053,.016)*(base*(red+.14)+.41*redReflection);
     }
     if(dot(spill,spill)>0.00001){
@@ -161,6 +165,7 @@ export function applyFinishes(root, size = 1) {
         uniforms: {
           spill,
           alertLamps,
+          breaker,
           probe: { value: probe },
           span: { value: size },
           tex: { value: m.map || m.bumpMap || white },

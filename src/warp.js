@@ -3,7 +3,15 @@ import { commandDeck } from './combat/command.js'
 import { approachFor } from './approach.js'
 import { arrivalRoll, settleSeconds } from './inertia.js'
 import { systems, duration, drop, exitHit, transitDelay, recovery, bearing, flightFrame } from './course.js'
-import { fadeEntryCue, playAction, flightTime, engageSound, releaseSound, endFlightSound } from './sound.js'
+import {
+  prepareBattleSound,
+  fadeEntryCue,
+  playAction,
+  flightTime,
+  engageSound,
+  releaseSound,
+  endFlightSound,
+} from './sound.js'
 
 export function createWarp(ui, reduced, manual) {
   const el = (id) => document.getElementById(id)
@@ -152,6 +160,7 @@ export function createWarp(ui, reduced, manual) {
     previousPhase = ''
     extra = transitDelay(current, target)
     engageSound(extra)
+    if (systems[target].hostile) prepareBattleSound()
     el('routeFrom').textContent = systems[current].name
     el('routeTo').textContent = systems[target].name
     view.focus({ preventScroll: true })

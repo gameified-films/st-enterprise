@@ -42,8 +42,8 @@ function rect(c, color, x, y, w, h) {
   c.fillStyle = color
   c.fillRect(x, y, w, h)
 }
-export function shellMap(top) {
-  return texture(top ? 4096 : 3584, top ? 4096 : 3584, (c, w) => {
+export function shellMap(top, size = top ? 4096 : 3584) {
+  return texture(size, size, (c, w) => {
     c.translate(w / 2, w / 2)
     c.scale(w / 55, w / 55)
     rect(c, '#d3d5d4', -28, -28, 56, 56)
@@ -153,8 +153,11 @@ export function shellMap(top) {
     c.restore()
   })
 }
-export function skinMap(type = 'blank') {
-  return texture(3072, 1536, (c, w, h) => {
+export function skinMap(type = 'blank', scale = 1) {
+  return texture(3072 * scale, 1536 * scale, (c) => {
+    const w = 3072,
+      h = 1536
+    c.scale(scale, scale)
     rect(c, '#d7d8d8', 0, 0, w, h)
     for (let j = 0; j < 80; j++)
       for (let i = 0; i < 112; i++) {

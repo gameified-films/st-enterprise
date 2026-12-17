@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { combatUniforms } from './combat/exterior.js'
 import { maxScars } from './combat/encounter.js'
+import { plating } from './combat/plating.js'
 import damage from './combat/damage.glsl?raw'
 import driveField from './drive.glsl?raw'
 import { voyage } from './voyage.js'
@@ -63,6 +64,7 @@ const fragmentShader = /* glsl */ `
   ${voyage}
   #define MAX_SCARS ${maxScars}
   ${damage}
+  ${plating}
 
   // Tilt the polar axis into the image so we can watch weather systems
   // move across the ocean instead of looking straight down at the pole.
@@ -223,6 +225,7 @@ const fragmentShader = /* glsl */ `
     float hull = 1.-smoothstep(69.65,70.,radial);
     plating+=spill*(.09+.35*smoothstep(10.,72.,radial)+.32*spec);
     if(wounds>0) breakPlating(hit,plating,hull);
+    if(battleTime>=0. && hull>0.)plating+=passingLight(cameraPosition+ray*dist)*(.35+plating*.67);
     deckHit=vec2(-dist*ray.z,hull);
     vec3 col = mix(sky,plating,hull);
     vec3 lamp = normalize(vec3(0.,-8.31,-68.8)-cameraPosition);
@@ -414,7 +417,13 @@ const tint = [
   [0.018, 0.117, 0.173],
   [0.17, 0.042, 0.017],
 ]
-export function updateSpace(timeSeconds, flaresEnabled = true, state = { system: 0 }, sky = null, view = null) {
+export function updateSpace(
+  timeSeconds,
+  flaresEnabled = true,
+  state = { system: 0 },
+  sky = null,
+  view = null,
+) {
   const { system, field = 0, visibility = 0, light = 0, charge = 0, reduced = false } = state
   courseView.value.set(view?.yaw || 0, view?.pitch || 0, view?.cloud || 0)
   heading.value = state.heading || 0

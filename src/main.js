@@ -11,7 +11,8 @@ import * as T from 'three'
 import { buildRoom } from './room.js'
 import { driveAxis, updateSpace, spill } from './space.js'
 import { updatePanels } from './panels.js'
-import { audioPosition } from './sound.js'
+import { recoil, response } from './combat/response.js'
+import { listenToBattle, audioPosition } from './sound.js'
 import { navigation } from './navigation.js'
 import { controls } from './ui.js'
 import { movementDetail } from './motion.js'
@@ -64,6 +65,7 @@ function start() {
     } else requestAnimationFrame(frame)
   }
   const room = buildRoom(scene, !(inspection && new URLSearchParams(location.search).has('cinematic')))
+  const glass = room.room.getObjectByName('Forward observation glass').material.uniforms
   const projectedAxis = new T.Vector3()
   const focus = new T.Vector2()
   const cached = software ? flightPass(renderer, scene, camera, driveAxis) : null
@@ -140,8 +142,10 @@ function start() {
     // Apply inertia in deck coordinates before culling. Every rendered object
     // sees the same physical camera. Never feed this offset into navigation.
     const { bank = 0, lateral = 0, load = 0, stretch = 0, rumble = 0 } = warp.frame
-    if (warp.running && systems[warp.destination]?.hostile) prepareEncounter(renderer)
+    if (warp.running && systems[warp.destination]?.hostile) prepareEncounter(renderer, glass)
     const battle = warp.encounter
+    response(battle, reduced)
+    listenToBattle(battle, warp.battle.exterior || 0)
     const driftWeight = battle?.phase === 'retreat' ? Math.exp(1.4 * (battle.end - battle.time)) : 1
     const reuse = cached && (stationary || (quick && warp.active))
     if (nav.aperture !== lastAperture) {
@@ -171,9 +175,13 @@ function start() {
       camera.rotateX(0.061 * load + 0.006 * rumble)
       if (battle) {
         const { roll, shake, time, speed } = battle
-        camera.rotateZ(roll * driftWeight * 0.36 + shake * 0.014 * Math.sin(time * 29))
-        camera.rotateX((-0.018 * speed * driftWeight) / 20 + shake * 0.021 * Math.cos(time * 43))
-        camera.rotateY(shake * 0.011 * Math.sin(time * 52))
+        camera.rotateZ(roll * driftWeight * 0.36 + recoil.z + shake * 0.004 * Math.sin(time * 29))
+        camera.rotateX((-0.018 * speed * driftWeight) / 20 + recoil.x + shake * 0.005 * Math.cos(time * 43))
+        camera.rotateY(recoil.y + shake * 0.003 * Math.sin(time * 52))
+        if (!reuse) {
+          camera.position.x += recoil.y * 1.63
+          camera.position.z += recoil.x * 1.77
+        }
         sky.z += roll * driftWeight * 1.2
       }
       camera.updateMatrixWorld()
@@ -204,15 +212,18 @@ function start() {
       room.effects.group.visible,
       room.effects.hud.visible,
       spill.value,
+      warp.battle.exterior,
+      glass,
     )
     updatePanels(t, battle, reduced)
     room.effects.update(camera, reduced ? 0 : t, nav.aperture)
-    audioPosition(camera, nav.aperture)
-    strainPass(stretch, fore, focus, () => {
-      if (!quick) lens.render(scene, reuse ? cached.render : null)
-      else if (reuse) cached.render()
-      else renderer.render(scene, camera)
-    })
+    audioPosition(camera, nav.aperture, warp.battle.exterior)
+    if (!warp.battle.exterior)
+      strainPass(stretch, fore, focus, () => {
+        if (!quick) lens.render(scene, reuse ? cached.render : null)
+        else if (reuse) cached.render()
+        else renderer.render(scene, camera)
+      })
     if (camera.zoom !== restZoom) {
       camera.zoom = restZoom
       camera.updateProjectionMatrix()

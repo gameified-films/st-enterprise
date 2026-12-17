@@ -4,7 +4,9 @@ import { shellMap, skinMap } from './paint.js'
 
 // Ship coordinates. The origin is the saucer's midplane. Negative Z is
 // forward, positive X starboard. Stations follow the 2009 elevations.
-export function flagship() {
+// Combat uses the same lofts, livery and fittings with fewer subdivisions
+// and omits subpixel fasteners. Leave the recording model at print density.
+export function flagship(live = null) {
   const g = new T.Group(),
     lamps = []
   function finish(rgb, metal = 0.45, map = null, emit = 0, zone = 0) {
@@ -12,7 +14,7 @@ export function flagship() {
     m.userData = { metal, emit, zone }
     return m
   }
-  const tiles = skinMap()
+  const tiles = live ? null : skinMap()
   const white = finish(0xe2e3ea, 0.34),
     hull = finish(0xf8fcff, 0.41, tiles)
   const alloy = finish(0x989fae, 0.65),
@@ -26,16 +28,16 @@ export function flagship() {
     red = finish(0xff1c12, 0, null, 2.6)
   const cyan = finish(0x67ffe1, 0, null, 2.4),
     gold = finish(0xd19953, 0.55)
-  const top = finish(0xffffff, 0.38, shellMap(true), 0, 1),
-    bottom = finish(0xefedf3, 0.44, shellMap(false), 0, 1)
+  const top = finish(0xffffff, 0.38, live?.top ?? shellMap(true), 0, 1),
+    bottom = finish(0xefedf3, 0.44, live ? null : shellMap(false), 0, 1)
   top.userData.drydock = true
-  const body = finish(0xffffff, 0.38, skinMap('drive'), 0, 1)
-  const drive = finish(0xffffff, 0.46, skinMap('engine'), 0, 1)
+  const body = finish(0xffffff, 0.38, live?.body ?? skinMap('drive'), 0, 1)
+  const drive = finish(0xffffff, 0.46, live?.drive ?? skinMap('engine'), 0, 1)
   const plasma = finish(0x42baff, 0.1, null, 1, 2),
     dish = finish(0x49a5ff, 0.1, null, 1, 3)
   const glass = finish(0x4697da, 0.8, null, 0.22)
   const ball = new T.SphereGeometry(1, 16, 10)
-  const polished = new T.SphereGeometry(1, 112, 76)
+  const polished = live ? new T.SphereGeometry(1, 32, 18) : new T.SphereGeometry(1, 112, 76)
   function bulb(p, m, x, y, z, a, b = a, d = a) {
     const o = mesh(p, a > 1.04 ? polished : ball, m, x, y, z)
     o.scale.set(a, b, d)
@@ -48,6 +50,7 @@ export function flagship() {
   // Swept elliptical frames. A section is [longitudinal position, radius,
   // second radius, vertical or longitudinal offset, transverse offset].
   function loft(p, m, rows, vertical = false, steps = 96, planar = false, clip = null) {
+    if (live) steps = Math.max(24, Math.round(steps * 0.39))
     const v = [],
       uv = [],
       ix = []
@@ -89,7 +92,7 @@ export function flagship() {
     return mesh(p, geo, m)
   }
   function disk(p, m, r, y, d, n = 112) {
-    return cyl(p, m, r, r, d, 0, y, 0, n)
+    return cyl(p, m, r, r, d, 0, y, 0, live ? 32 : n)
   }
   function axial(p, m, r, z, d, n = 96) {
     const b = disk(p, m, r, 0, d, n)
@@ -98,7 +101,14 @@ export function flagship() {
     return b
   }
   function ring(p, m, r, z, thick, flat = false, n = 96) {
-    const o = mesh(p, new T.TorusGeometry(r, thick, 7, n), m, 0, flat ? z : 0, flat ? 0 : z)
+    const o = mesh(
+      p,
+      new T.TorusGeometry(r, thick, live ? 4 : 7, live ? Math.round(n * 0.4) : n),
+      m,
+      0,
+      flat ? z : 0,
+      flat ? 0 : z,
+    )
     if (flat) o.rotation.x = pi / 2
     return o
   }
@@ -674,7 +684,7 @@ export function flagship() {
     }
     // Inspection bays conform to the tilted inlet ring. Small clips and
     // fasteners repeat at the same interval as the radial collector blades.
-    for (let i = 0; i < 56; i++) {
+    for (let i = 0; !live && i < 56; i++) {
       const a = (i * tau) / 56
       const f = group(e, 3.73 * Math.sin(a), 4.1 * Math.cos(a) - 0.586, 3.137 - 0.852 * Math.cos(a))
       f.rotation.z = -a
@@ -693,35 +703,36 @@ export function flagship() {
       box(v, chrome, 0.044, 0.096, 0.251, 0, 0, 0)
       if (i % 4 === 0) box(v, ion, 0.18, 0.064, 0.028, 0, -0.126, -0.085)
     }
-    for (const [i, radius] of [
-      [2, 0.031],
-      [4, 0.039],
-      [7, 0.026],
-      [9, 0.031],
-      [11, 0.039],
-      [14, 0.048],
-    ]) {
-      const [z, width, height, y] = profile[i]
-      pipe(
-        e,
-        alloy,
-        Array.from({ length: 88 }, (_, j) => {
-          const a = (j * tau) / 88
-          return [width * Math.sin(a), height * Math.cos(a) + y, skew(z, i, a)]
-        }),
-        radius,
-        true,
-        6,
-        112,
-      )
-    }
+    if (!live)
+      for (const [i, radius] of [
+        [2, 0.031],
+        [4, 0.039],
+        [7, 0.026],
+        [9, 0.031],
+        [11, 0.039],
+        [14, 0.048],
+      ]) {
+        const [z, width, height, y] = profile[i]
+        pipe(
+          e,
+          alloy,
+          Array.from({ length: 88 }, (_, j) => {
+            const a = (j * tau) / 88
+            return [width * Math.sin(a), height * Math.cos(a) + y, skew(z, i, a)]
+          }),
+          radius,
+          true,
+          6,
+          112,
+        )
+      }
     const lens = group(e, 0, -0.389, 2.899)
     lens.rotation.x = -0.266
     bulb(lens, seal, 0, 0, 0.191, 3.634, 3.657, 2.436)
     bulb(lens, plasma, 0, 0, -0.027, 3.254, 3.266, 2.89)
     ring(lens, carbon, 3.325, -0.421, 0.174)
     ring(lens, ion, 3.201, -0.509, 0.057)
-    for (let j = 0; j < 28; j++) {
+    for (let j = 0; !live && j < 28; j++) {
       const a = (j * tau) / 28
       const track = Array.from({ length: 13 }, (_, i) => {
         const b = 0.098 + i * 0.113
@@ -733,7 +744,7 @@ export function flagship() {
       })
       pipe(lens, j % 7 === 0 ? alloy : rim, track, j % 7 === 0 ? 0.064 : 0.024, false, 5, 18)
     }
-    for (let j = 1; j < 8; j++) {
+    for (let j = 1; !live && j < 8; j++) {
       const a = j * 0.164
       ring(lens, rim, 3.27 * Math.sin(a), -2.918 * Math.cos(a) - 0.03, 0.021, false, 56)
     }

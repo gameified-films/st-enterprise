@@ -60,6 +60,7 @@ try {
           travel: warp.running,
           playing: warp.battle.active,
           tactical: warp.battle.tactical,
+          exterior: warp.battle.exterior,
         }
       })
     const step = (dt) =>
@@ -86,6 +87,19 @@ try {
           gl.UNSIGNED_BYTE,
           pixels,
         )
+        if (warp.battle.exterior === 2) {
+          // A black sky still passes the nonzero check below if one star
+          // lands in the centre. Require a visible area of cool hull paint.
+          const w = Math.floor(gl.drawingBufferWidth / 3),
+            h = Math.floor(gl.drawingBufferHeight / 3)
+          const image = new Uint8Array(4 * w * h)
+          gl.readPixels(w, h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, image)
+          let ship = 0
+          for (let i = 0; i < image.length; i += 4) {
+            if (image[i + 2] > 55 && image[i + 2] > image[i] * 1.09) ship++
+          }
+          if (ship < w * h * 0.04) throw Error('Wide shot lost the ship')
+        }
         if (
           !eye.equals(camera.position) ||
           !look.equals(camera.quaternion) ||
@@ -208,6 +222,12 @@ try {
     await layouts('combat')
     await step(2.6)
     await draw('lock')
+    for (const exterior of [1, 2, 0]) {
+      if (touch) await click(order('orbit'))
+      else await key('o')
+      assert.equal((await state()).exterior, exterior)
+      await draw('orbit-' + exterior, exterior === 2)
+    }
     if (touch) {
       const devtools = await page.context().newCDPSession(page)
       const point = async (action, id) => {
@@ -222,7 +242,7 @@ try {
       const s = await state()
       assert(s.x > 15 && s.hits >= 3, 'Touch should strafe and fire simultaneously')
       await step(1.26)
-      assert.equal((await state()).hits, s.hits)
+      assert.equal((await state()).hits, s.hits + s.pulses.length)
       assert((await state()).vx < 1)
       // Non-primary fingers do not reliably produce a compatibility click.
       // Hold fire while issuing each discrete command with another thumb.
@@ -265,7 +285,7 @@ try {
       await step(0.5)
       await page.keyboard.up('Space')
       await page.keyboard.up('d')
-      assert.equal((await state()).hits, s.hits)
+      assert.equal((await state()).hits, s.hits + s.pulses.length)
       await key('i')
       assert(await ui('#orders'))
       await key('q')
@@ -335,7 +355,10 @@ try {
     await step(10.8)
     assert(await page.locator(order('torpedo')).evaluate((b) => b.classList.contains('counter')))
     await click(order('torpedo'))
-    await step(0.91)
+    const launch = (await state()).shots[0]
+    await step(launch.duration - 0.04)
+    assert.equal((await state()).interrupted, 0)
+    await step(0.08)
     assert.equal((await state()).interrupted, 1)
     await draw('counter', true)
     await step(10.5)
@@ -397,7 +420,8 @@ try {
     assert((await state()).hits > count && (await state()).x > 14)
     await key('v')
     assert(!(await ui('#orders')))
-    const last = (await state()).hits
+    const released = await state()
+    const last = released.hits + released.pulses.length
     await step(0.55)
     assert.equal((await state()).hits, last)
     await page.keyboard.up('Space')

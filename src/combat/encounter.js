@@ -20,6 +20,30 @@ export function deck(x, z) {
   return -1.12 - 0.105 * Math.hypot(x, z) - 0.00085 * x * x
 }
 
+// Position of a socket on the raider. Same YXZ rotation as its model.
+// Keep the simulation independent of Three and the active camera.
+export function socket(t, local) {
+  const { x, y, z } = local
+  const a = Math.cos(t.bank) * x - Math.sin(t.bank) * y
+  const b = Math.sin(t.bank) * x + Math.cos(t.bank) * y
+  const c = Math.sin(t.pitch) * b + Math.cos(t.pitch) * z
+  return {
+    x: t.x + Math.cos(t.yaw) * a + Math.sin(t.yaw) * c,
+    y: t.y + Math.cos(t.pitch) * b - Math.sin(t.pitch) * z,
+    z: t.z + Math.cos(t.yaw) * c - Math.sin(t.yaw) * a,
+  }
+}
+
+// Each pair is a real emitter on the sloping forward saucer.
+const banks = [
+  [12.8, -46],
+  [8.1, -56.6],
+  [17.4, -51.3],
+]
+const cadence = [0.2, 0.18, 0.42, 0.23, 0.37, 0.19, 0.24, 0.44, 0.31]
+const core = { x: 0, y: 1.3, z: 12.3 }
+const wing = (side, tip) => (tip ? { x: side * 21.8, y: -1.7, z: 9.6 } : { x: side * 10.5, y: 4, z: 5 })
+
 // A salvo leaves its last known intercept when the green flash appears.
 // Lateral movement after that flash can slip the entire salvo.
 export function encounter(seed = 0, sound = () => {}) {
@@ -53,6 +77,8 @@ export function encounter(seed = 0, sound = () => {}) {
     heavy: false,
     incoming: [],
     shots: [],
+    pulses: [],
+    burns: [],
     events: [],
     scars: [],
     dodged: 0,
@@ -66,7 +92,13 @@ export function encounter(seed = 0, sound = () => {}) {
   let ticks = 0,
     clock = 0,
     id = 0,
-    side = -1
+    side = -1,
+    barrel = 0,
+    steer = 0,
+    list = 0,
+    dodge = 0,
+    heave = 0
+  const pending = []
   let nextVeil = 13,
     veil = -100,
     counter = 0
@@ -94,11 +126,32 @@ export function encounter(seed = 0, sound = () => {}) {
   function end(result) {
     s.phase = result
     s.end = s.time
-    s.shots.length = s.incoming.length = 0
+    s.shots.length = s.pulses.length = s.incoming.length = pending.length = 0
     s.lock = false
     s.escape = s.guard = 0
     s.shake = result === 'retreat' ? 0 : 1
     emit(result, { ...s.target })
+    if (result === 'victory') {
+      for (const [i, x] of [-10, 17, -21, 6].entries())
+        follow({ x, y: i % 2 ? 1 : 3, z: 5 }, 0.16 + i * 0.195, 2.3 + i * 0.29, true)
+    } else if (result === 'defeat') {
+      for (const [i, x] of [-15, 12, -3].entries()) {
+        const z = -58 + i * 9
+        follow({ x, y: deck(x, z), z }, 0.14 + i * 0.27, 1.35 + i * 0.22, false)
+      }
+    }
+  }
+  function follow(point, delay, scale, hostile) {
+    pending.push({ due: s.time + delay, point, scale, hostile })
+  }
+  function cookOff() {
+    for (let i = pending.length - 1; i >= 0; i--) {
+      const e = pending[i]
+      if (s.time < e.due) continue
+      pending.splice(i, 1)
+      const local = e.hostile ? e.point : null
+      emit('secondary', local ? socket(s.target, local) : e.point, { local, scale: e.scale })
+    }
   }
   function maneuver(input) {
     const damp = 1 - Math.exp(-dt * 3.3)
@@ -122,17 +175,34 @@ export function encounter(seed = 0, sound = () => {}) {
   }
   function track() {
     const t = s.time
-    const close = ease(0, 4, t)
-    const crossing = t * 0.39 + shift + 1.48 * Math.max(0, counter - 1 + ease(0, 1.8, t - veil))
-    const angle = mirror * (0.131 * Math.sin(crossing) + 0.052 * Math.sin(0.77 * t) - 0.26 * (1 - close))
-    const range = 164 + 24 * Math.cos(0.44 * t) + 62 * (1 - close) - s.forward
-    s.target.z = -range
-    s.target.x = (angle - 0.125 * Math.tanh(s.x * 0.036)) * range
-    s.target.y = 1.6 + (0.037 + 0.035 * Math.sin(0.61 * t + 0.5 * shift)) * range
-    s.target.yaw =
-      -Math.atan2(s.target.x, range) + mirror * (0.57 * Math.cos(crossing) + 0.18 * Math.cos(0.77 * t))
-    s.target.pitch = 0.15 + 0.16 * Math.sin(0.52 * t)
-    s.target.bank = mirror * (0.28 * Math.cos(crossing) + 0.13 * Math.sin(0.87 * t))
+    // Slow, closing scissors passes. A raider commits its nose during
+    // the charge, then banks away from the last volley or torpedo.
+    const close = ease(0, 4.4, t)
+    const harm = 1 - s.enemyHull * 0.01
+    const run = 0.388 * t + 0.36 * shift
+    const cross = 0.325 * t + shift + 1.64 * Math.max(0, counter - 1 + ease(0, 2.12, t - veil))
+    const setup = 1 - ease(0.48, 2.55, s.nextVolley - t)
+    const evade = s.shots.length || s.disruption > 0 ? 1 : 0
+    dodge += (evade - dodge) * dt * 2.7
+    steer += (mirror * (s.volley % 2 ? -1 : 1) * (0.084 * evade + 0.048 * setup) - steer) * dt * 1.52
+    list += (harm * (0.39 + 0.21 * Math.cos(t * 1.46)) - list) * dt * 1.31
+    heave += (setup * (s.heavy ? -12 : -7) + 18 * evade + 15 * harm - heave) * dt * 1.18
+    const angle = mirror * (0.184 * Math.sin(cross) + 0.05 * Math.sin(0.81 * t) - 0.24 * (1 - close)) + steer
+    const range = Math.max(99, 176 + 38 * Math.cos(run) + heave + 61 * (1 - close) - s.forward)
+    const target = s.target
+    target.z = -range
+    target.x = clamp(angle - 0.13 * Math.tanh(s.x * 0.038), -0.34, 0.34) * range
+    target.y =
+      1.6 +
+      (0.047 + 0.041 * Math.sin(0.56 * t + 0.5 * shift) + 0.023 * dodge * ease(0, 12, heave) - 0.053 * list) *
+        range
+    const bearing = -Math.atan2(target.x, range)
+    const bank = (0.39 * Math.cos(cross) + 0.14 * Math.sin(0.78 * t)) * (1 - 0.68 * harm)
+    // Limited slew through the attack cone, including at a cloak boundary.
+    const face = bearing + mirror * (1 - setup * 0.79) * (0.77 * Math.cos(cross) + 0.23 * Math.cos(0.77 * t))
+    target.yaw += clamp((face - target.yaw) * dt * 2.02, -dt * 0.62, dt * 0.62)
+    target.pitch = 0.11 + 0.13 * Math.sin(0.52 * t) + 0.085 * list * Math.sin(3 * t)
+    target.bank += (mirror * (bank + list) + steer * 2 - target.bank) * dt * 1.62
     if (!enrage && s.enemyHull <= 47) {
       enrage = true
       nextVeil = Math.min(nextVeil, t + 0.8)
@@ -162,7 +232,8 @@ export function encounter(seed = 0, sound = () => {}) {
     else if (age < 2.58) s.phase = 'cloak'
     else s.phase = s.enemyHull <= 46 ? 'frenzy' : 'attack'
   }
-  function strike(type, point) {
+  function strike(type, local) {
+    const point = socket(s.target, local)
     const torp = type === 'torpedo'
     const ratio = clamp((215 + s.target.z) / 105, 0, 1)
     const shielded = s.enemyShield > 0
@@ -180,7 +251,18 @@ export function encounter(seed = 0, sound = () => {}) {
       s.enemyShield = Math.max(0, s.enemyShield - power)
       if (!s.enemyShield) tell('Shields breached · Fire torpedo', 2)
     } else s.enemyHull = Math.max(0, s.enemyHull - power)
-    emit('strike', point, { shielded, torp })
+    emit('strike', point, { shielded, torp, local })
+    if (!shielded) {
+      if (s.burns.length === 6) s.burns.shift()
+      s.burns.push({ ...local, born: s.time, size: torp ? 6.8 : 3.2 })
+      if (torp || s.hits % 5 === 2)
+        follow(
+          { ...local, x: local.x * 0.74, z: local.z - 1.6 },
+          torp ? 0.31 : 0.46,
+          torp ? 1.26 : 0.65,
+          true,
+        )
+    }
     s.hits++
     if (!s.enemyHull) end('victory')
     else if (interrupt) {
@@ -195,13 +277,16 @@ export function encounter(seed = 0, sound = () => {}) {
   function pulse() {
     if (!s.lock || s.overheat || s.time < s.nextPulse || !playing()) return
     side *= -1
-    s.nextPulse = s.time + 0.3
+    const bank = barrel % banks.length
+    const [radius, z] = banks[bank]
+    const x = side * radius
+    const origin = { x, y: deck(x, z) + 0.58, z }
+    const local = bank === 1 ? core : wing(side, bank === 2)
+    const duration = clamp((distance(s) + z) / 508, 0.132, 0.355)
+    s.nextPulse = s.time + cadence[barrel++ % cadence.length]
     s.heat = Math.min(100, s.heat + 11.4)
-    const tip = { ...s.target }
-    tip.x += side * 5
-    tip.z += 4
-    emit('phaser', tip, { side })
-    strike('phaser', tip)
+    s.pulses.push({ origin, local, born: s.time, duration, side })
+    emit('phaser', origin, { side, bank, duration })
     if (s.heat >= 100) {
       s.overheat = true
       tell('Phasers overheated', 1.9)
@@ -214,7 +299,13 @@ export function encounter(seed = 0, sound = () => {}) {
     if (action === 'torpedo' && s.torpedo <= 0) {
       if (!s.lock) return tell('Waiting for target lock')
       s.torpedo = reload
-      const shot = { born: s.time, duration: torpedoTime(s), origin: { x: 0, y: -3.3, z: -38 }, id: ++id }
+      const shot = {
+        born: s.time,
+        duration: torpedoTime(s),
+        local: core,
+        origin: { x: 0, y: -5.6, z: -50 },
+        id: ++id,
+      }
       s.shots.push(shot)
       emit('torpedo', shot.origin)
     }
@@ -252,14 +343,13 @@ export function encounter(seed = 0, sound = () => {}) {
           ? 64 + 3 * random()
           : 37 + 14 * random()
       const z = -Math.sqrt(radius * radius - x * x)
-      const origin = { ...s.target }
-      origin.x += heavy ? 0 : side * 11
-      origin.z += 5
-      const born = s.time + i * 0.23
+      const local = heavy ? core : wing(side, true)
+      const born = s.time + [0, 0.21, 0.49][i]
       s.incoming.push({
         id: ++id,
         born,
-        origin,
+        local,
+        origin: null,
         point: { x, y: deck(x, z), z },
         heavy,
         lock,
@@ -270,14 +360,13 @@ export function encounter(seed = 0, sound = () => {}) {
     }
     s.nextVolley = s.time + (s.phase === 'frenzy' ? 2.32 : 3.35) + 0.55 * random()
     s.heavy = s.phase === 'frenzy' ? !heavy : (s.volley + 1) % 3 === 0
-    emit(heavy ? 'heavy' : 'plasma', { ...s.target }, { count, heavy })
   }
   function hit(shot) {
     const heavy = shot.heavy
     if (clearance(s, shot) > 0) {
       s.dodged++
       tell('Evasive maneuver', 0.8)
-      emit('miss', impactPoint(s, shot), { shot })
+      emit('miss', impactPoint(s, shot), { shot, heavy, side: Math.sign(shot.lock - s.x) })
       return
     }
     const guarded = s.guard > 0
@@ -294,7 +383,7 @@ export function encounter(seed = 0, sound = () => {}) {
       }
       if (!s.shield) tell('Shields down · Hull exposed', 1.6)
       s.shake = guarded ? 0.12 : heavy ? 0.83 : 0.43
-      emit('shield', contact, { heavy, guarded })
+      emit('shield', contact, { heavy, guarded, shot })
     } else {
       s.hull = Math.max(0, s.hull - Math.round((heavy ? 36 : 15) * shot.power))
       s.lastHit = s.time
@@ -303,7 +392,10 @@ export function encounter(seed = 0, sound = () => {}) {
       const scale = heavy ? 1.42 : 1
       if (s.scars.length === maxScars) s.scars.shift()
       s.scars.push({ ...p, scale, born: s.time })
-      emit('breach', p, { heavy })
+      emit('breach', p, { heavy, shot })
+      const x = p.x + (p.x > 0 ? -3 : 3)
+      const z = p.z + 4.6
+      follow({ x, y: deck(x, z) + 0.45, z }, 0.32 + Math.abs(x % 4) * 0.055, heavy ? 1.06 : 0.74, false)
       tell((p.x > 0 ? 'Starboard' : 'Port') + ' hull breach', 1.6)
       if (!s.hull) end('defeat')
     }
@@ -313,6 +405,7 @@ export function encounter(seed = 0, sound = () => {}) {
     s.shake *= Math.exp(-5.9 * dt)
     maneuver(input)
     while (s.events.length && s.time - s.events[0].born > 6) s.events.shift()
+    cookOff()
     if (!playing()) return
     track()
     for (const key of ['torpedo', 'recharge', 'guard', 'escape', 'disruption']) {
@@ -330,13 +423,29 @@ export function encounter(seed = 0, sound = () => {}) {
     if (s.time - s.lastHit > 4.5) s.shield = Math.min(100, s.shield + dt * 4)
     if (input.fire) pulse()
     if (!playing()) return
+    for (let i = 0; i < s.pulses.length && playing(); ) {
+      const bolt = s.pulses[i]
+      if (s.time - bolt.born + 1e-6 < bolt.duration) {
+        i++
+        continue
+      }
+      s.pulses.splice(i, 1)
+      if (s.lock) strike('phaser', bolt.local)
+    }
     if (s.shots.length && s.time - s.shots[0].born >= s.shots[0].duration) {
       s.shots.shift()
-      if (s.lock) strike('torpedo', { ...s.target })
+      if (s.lock) strike('torpedo', core)
       else tell('Torpedo lost in cloak')
     }
     if (!playing()) return
     if (s.nextVolley <= s.time) fireVolley()
+    // Timed wing releases take their actual launch position. Only the
+    // original lateral lock is shared by the whole salvo.
+    for (const shot of s.incoming) {
+      if (shot.origin || shot.born > s.time) continue
+      shot.origin = socket(s.target, shot.local)
+      emit(shot.heavy ? 'heavy' : 'plasma', shot.origin, { shot, heavy: shot.heavy })
+    }
     while (s.incoming.length && s.time - s.incoming[0].born >= s.incoming[0].duration) hit(s.incoming.shift())
   }
   return {

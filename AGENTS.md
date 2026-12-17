@@ -26,9 +26,11 @@ npm run dev
 
 ## Work on the Kharon beta
 
+Keep the simulation on its fixed 60 Hz clock. Share the impact point across damage, audio, lighting and the camera. The exterior views use the same battle state and a lighter version of the recording model. Do not bundle reference clips or sampled film audio with combat.
+
 To build the battle, use `git fetch upstream dev-beta` and `git switch -c scene/first-pass upstream/dev-beta` in place of the two corresponding main-branch commands above. Keep the beta separate from the main release. If the change depends on the battle, compare and submit it against `dev-beta` for review.
 
-Choose **Enter bridge**. From Sol press **2**, **E**, **[**, **J**. Steer with **WASD**, hold **Space** to fire, and press **T** for a torpedo or **Q** to boost shields. Press **B** for the chair view. Stand up with **E** and use **6** to check the damage schematic. Return with **2** and **E**. Press **X** to retreat, then **X** again during the five-second countdown to cancel. After a fight press **J** to retry or **C** to repair and plot a course.
+Choose **Enter bridge**. From Sol press **2**, **E**, **[**, **J**. Steer with **WASD**, hold **Space** to fire, and press **T** for a torpedo or **Q** to boost shields. Press **B** for the chair view. **O** cycles over the bow, out to both ships and back inside. Test shots from all three positions. Stand up with **E** and use **6** to check the damage schematic. Return with **2** and **E**. Press **X** to retreat, then **X** again during the five-second countdown to cancel. After a fight press **J** to retry or **C** to repair and plot a course.
 
 ## Build a first scene
 
@@ -46,8 +48,10 @@ Choose **Enter bridge**. From Sol press **2**, **E**, **[**, **J**. Steer with *
 | Course, warp effects and ship motion | `src/course.js`, `src/warp.js`, `src/inertia.js`, `src/drive.glsl`, `src/strain.js` |
 | Windshield charts and approach angles | `src/viewer.js`, `src/hologram.js`, `src/approach.js` |
 | Kharon encounter and seated controls | `src/combat/encounter.js`, `src/combat/command.js`, `src/combat/command.css` |
-| Raider, effects and saucer breaches | `src/combat/raider.js`, `src/combat/effects.js`, `src/combat/exterior.js`, `src/combat/damage.glsl` |
-| Combat sounds and instrument displays | `src/combat/audio.js`, `src/panels.js`, `src/optics.js` |
+| Raider, fire and fragments | `src/combat/raider.js`, `src/combat/effects.js`, `src/combat/fire.js` |
+| Glass, exterior cameras and damage | `src/combat/exterior.js`, `src/combat/orbit.js`, `src/combat/damage.glsl`, `src/combat/plating.js` |
+| Combat synthesis and listener | `src/combat/foley.js`, `src/combat/audio.js`, `src/sound.js` |
+| Recoil, spill and instrument displays | `src/combat/response.js`, `src/panels.js`, `src/optics.js` |
 | Destination skies and lighting | `src/voyage.js`, `src/celestial.js`, `src/space.js`, `src/flight-pass.js` |
 | Game audio and synthesis | `src/drive-audio.js`, `public/sound/`, `public/arrival.m4a`, `scripts/drive/` |
 | Forward view, lighting and audio | `src/space.js`, `src/lens.js`, `src/sound.js`, `public/space/` |

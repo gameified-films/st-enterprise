@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { orbitView } from './orbit.js'
+import { flashes } from './response.js'
 import { raider } from './raider.js'
 import { effects } from './effects.js'
 import { chargeTime, charging, maxScars } from './encounter.js'
@@ -20,13 +22,15 @@ export const combatUniforms = {
   combatFov: { value: new T.Vector2(0.5 / (aspect * halfHeight), 0.5 / halfHeight) },
   raider: { value: new T.Vector4() },
   shock: { value: new T.Vector4() },
+  previousShock: { value: new T.Vector4() },
+  ...flashes,
   impulseOffset: { value: new T.Vector2() },
   attack: { value: new T.Vector3() },
   defense: { value: 0 },
   wounds: { value: 0 },
   scars: { value: Array.from({ length: maxScars }, () => new T.Vector4()) },
 }
-function makeScene(renderer) {
+function makeScene(renderer, sky) {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera((360 * Math.atan(halfHeight)) / Math.PI, aspect, 0.5, 600)
   const model = raider()
@@ -39,11 +43,33 @@ function makeScene(renderer) {
   // Queue compilation during the turn without clearing or drawing the
   // player’s canvas. Unsupported drivers still compile on the first draw.
   if (renderer.extensions.has('KHR_parallel_shader_compile')) renderer.compileAsync(scene, camera)
-  return function render(eye, s, quick, flare) {
+  let orbit
+  const setup = orbitView(renderer, scene, sky)
+  function prepareView() {
+    if (orbit) return
+    orbit = setup.next().value
+    if (!orbit) schedule()
+  }
+  function schedule() {
+    if (window.requestIdleCallback) window.requestIdleCallback(prepareView, { timeout: 1200 })
+    else setTimeout(prepareView, 170)
+  }
+  schedule()
+  return function render(eye, s, quick, flare, reduced, mode) {
+    if (mode) {
+      // A direct jump or an immediate camera request can beat the idle work.
+      while (!orbit) orbit = setup.next().value
+      const outside = orbit(s, eye.aspect, mode, reduced)
+      draw(s, outside, flare, quick, reduced)
+      renderer.render(scene, outside)
+      return buffer.texture
+    }
+    orbit?.(s, eye.aspect, 0, reduced)
     const height = quick ? 320 : Math.min(1050, Math.max(540, Math.round(renderer.domElement.height * 0.98)))
     buffer.setSize(Math.ceil(height * aspect), height)
     camera.position.copy(eye.position)
-    draw(s, camera, flare)
+    camera.updateMatrixWorld()
+    draw(s, camera, flare, quick, reduced)
     const previous = renderer.getRenderTarget()
     const alpha = renderer.getClearAlpha()
     renderer.getClearColor(bg)
@@ -60,11 +86,11 @@ function makeScene(renderer) {
 }
 
 let draw
-export function prepareEncounter(renderer) {
-  draw ??= makeScene(renderer)
+export function prepareEncounter(renderer, sky) {
+  draw ??= makeScene(renderer, sky)
 }
 
-export function drawEncounter(renderer, camera, s, quick, reduced, flare, hud, spill) {
+export function drawEncounter(renderer, camera, s, quick, reduced, flare, hud, spill, mode = 0, sky) {
   const u = combatUniforms
   u.battleTime.value = s ? s.time : -1
   u.wounds.value = s ? s.scars.length : 0
@@ -92,30 +118,40 @@ export function drawEncounter(renderer, camera, s, quick, reduced, flare, hud, s
     charging(s) ? (s.nextVolley - t) / chargeTime : -1,
   )
   u.defense.value = Math.min(1, s.guard * 3)
-  u.shock.value.w = 2
+  u.previousShock.value.w = u.shock.value.w = 2
   const energy = reduced ? 0.22 : 1
   for (const e of s.events) {
     const age = t - e.born
     if (age > 1.6) continue
-    if (e.kind === 'shield') u.shock.value.set(e.point.x, e.point.y, e.point.z, age)
-    const flash = energy * Math.exp(-age * 5)
+    if (e.kind === 'shield') {
+      u.previousShock.value.copy(u.shock.value)
+      u.shock.value.set(e.point.x, e.point.y, e.point.z, age)
+    }
+    if (e.kind === 'secondary' || (e.kind === 'strike' && !e.shielded)) {
+      const near = e.kind === 'secondary' && !e.local
+      const fire = energy * Math.exp(-age * 8) * (near ? 0.68 : e.torp ? 0.49 : 0.16)
+      spill.x += fire
+      spill.y += fire * 0.35
+    }
+    const flash = energy * Math.exp(-age * 8.4)
     if (e.kind === 'breach' || e.kind === 'victory' || e.kind === 'defeat') {
       spill.x += flash * 1.13
       spill.y += flash * 0.25
     }
     if (e.kind === 'phaser') {
-      spill.x += flash * 0.38
-      spill.y += flash * 0.09
+      spill.x += flash * 0.45
+      spill.y += flash * 0.034
     }
     if (e.kind === 'shield' || e.kind === 'torpedo') {
       spill.z += flash * 0.95
       spill.y += flash * 0.46
     }
   }
+  spill.y += 0.21 * flashes.plasmaLight.value.w
   spill.z += 0.19 * u.defense.value
   // Multiple blasts can overlap within one frame. Keep specular highlights
   // and plating legible even during a chain reaction at point blank range.
   spill.clampScalar(0, 1.26)
-  prepareEncounter(renderer)
-  u.skirmish.value = draw(camera, s, quick, flare && !reduced ? 1 : 0)
+  prepareEncounter(renderer, sky)
+  u.skirmish.value = draw(camera, s, quick, flare && !reduced ? 1 : 0, reduced, mode)
 }

@@ -21,7 +21,12 @@ Choose **Enter bridge**. Press **2** to approach the captain’s chair and **E**
 | **Q** | Boost shields for just over two seconds. The boost takes ten seconds to recharge. |
 | **X** | Start a five-second escape to Sol. Press again during the countdown to cancel. |
 | **B** | Switch between the tactical feed and the captain’s view. |
+| **O** | Cycle through a close view over the saucer, a wide view of both ships and the previous interior view. Tap **Exterior** on touch devices. **B** returns inside immediately. |
 | **Esc** | Pause or resume the game. |
+
+Watch the raider’s wing tips for green plasma. Each bolt leaves from a moving emitter but uses the lateral lock from the beginning of its volley. The red phaser banks and the blue torpedo take time to reach the target. The torpedo button says **Interrupt** only while there is time to stop the charge. Leave room for the final shot to land before the cloak closes.
+
+The combat mix is synthesized locally. Headphones make it easier to hear a near miss cross the bridge. The exterior views bring out the discharge and the interior adds structural sound and reflections. Reduced motion limits flashes and disables the camera kick and panel dropouts.
 
 Once shields fail, further hits tear away the saucer plating. Visit **Engineering** with **6** to see the damage on the ship’s plans. After a win or loss, **J** starts a rematch and **C** repairs the ship and restores course control. A successful retreat carries damage through departure and repairs the ship at Sol. The battle runs entirely in the browser, with synthesized sound and no new downloads.
 

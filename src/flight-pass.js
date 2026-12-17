@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { spill } from './space.js'
+import { breaker } from './combat/response.js'
 import { alertLamps } from './combat/exterior.js'
 
 // CPU WebGL fallback for a stationary eye. Keep the depth of the actual
@@ -85,6 +86,7 @@ export function flightPass(renderer, scene, camera, bow) {
         depths: { value: target.depthTexture },
         spill,
         alertLamps,
+        breaker,
         project,
         unproject,
       },
@@ -95,7 +97,7 @@ export function flightPass(renderer, scene, camera, bow) {
       fragmentShader: `
       varying vec2 tc;
       uniform sampler2D base,depths;
-      uniform vec3 spill,light;
+      uniform vec3 spill,light,breaker;
       uniform float alertLamps;
       uniform mat4 project,unproject;
       void main(){
@@ -108,6 +110,8 @@ export function flightPass(renderer, scene, camera, bow) {
         vec3 c=texture2D(base,uv).rgb;
         float beam=.18+.82*light.z*(1.-smoothstep(.28,.85,length(tc-light.xy)));
         c+=alertLamps*(vec3(.024,.003,.002)+c*vec3(.22,-.43,-.49));
+        c*=1.-.54*breaker.z;
+        c+=breaker.y*(.061+.4*c)*(.75+.62*breaker.x*(tc.x-.5));
         c+=spill*(.057+.43*c)*beam;
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>

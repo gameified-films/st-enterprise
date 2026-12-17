@@ -7,6 +7,7 @@ import {
   duckAmbience,
   restoreAmbience,
 } from './drive-audio.js'
+import { warmFoley } from './combat/foley.js'
 import { combatMix } from './combat/audio.js'
 import { threshold } from './layout.js'
 // Preload the musical cue. The audio graph starts on a user gesture.
@@ -123,9 +124,9 @@ export function setNightWatch(enabled) {
 }
 
 let cabinTarget
-export function audioPosition(camera, aperture = 1) {
+export function audioPosition(camera, aperture = 1, exterior = 0) {
   if (!requested || document.hidden || !room) return
-  const target = camera.position.z > threshold ? 0.44 + 0.56 * aperture : 1
+  const target = exterior ? 0.125 : camera.position.z > threshold ? 0.44 + 0.56 * aperture : 1
   if (target !== cabinTarget) {
     room.cabin.gain.setTargetAtTime(target, ctx.currentTime, 0.28)
     cabinTarget = target
@@ -203,9 +204,11 @@ export function flightTime() {
   if (flight.audioOrigin !== null) return ctx.currentTime - flight.audioOrigin
   return performance.now() / 1000 - flight.wallOrigin
 }
-let lastAction = -1, lastKind
+let lastAction = -1,
+  lastKind
 export function playAction(kind) {
-  if (!ctx || !requested || gamePaused || (flight && kind !== 'rise' && kind !== 'sit') || document.hidden) return
+  if (!ctx || !requested || gamePaused || (flight && kind !== 'rise' && kind !== 'sit') || document.hidden)
+    return
   if (kind === lastKind && ctx.currentTime - lastAction < 0.09) return
   lastAction = ctx.currentTime
   lastKind = kind
@@ -262,9 +265,17 @@ export function endFlightSound() {
 }
 
 let combat
+export function prepareBattleSound() {
+  if (requested) warmFoley(ctx)
+}
+export function listenToBattle(s, view) {
+  if (!s || !combat) return
+  combat.perspective(view)
+  combat.track(s)
+}
 export function battleSound(event) {
   if (!ctx || !requested || gamePaused || flight || document.hidden || ctx.state !== 'running') return
-  if (!combat) combat = combatMix(ctx, master, airflow)
+  if (!combat) combat = combatMix(ctx, master)
   combat.play(event)
 }
 export function quietBattle() {

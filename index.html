@@ -170,6 +170,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h5m6 0h5v4M4 15v4h5m6 0h5v-4M8 12h8m-4-4v8"/></svg>
             <span id="viewMode">Chair view</span> <kbd>B</kbd>
           </button>
+          <button type="button" data-order="orbit" aria-keyshortcuts="O">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><ellipse cx="12" cy="12" rx="11.6" ry="3.5" transform="rotate(-33 12 12)"/></svg>
+            <span id="orbitMode">Exterior</span> <kbd>O</kbd>
+          </button>
           <div id="orders">
             <div id="impulsePad" role="group" aria-label="Impulse thrusters">
               <button type="button" data-order="ahead" aria-label="Forward impulse" aria-keyshortcuts="W">↑<kbd>W</kbd></button>
@@ -277,8 +281,8 @@
                 <dd><kbd>Q</kbd><span>/</span><kbd>X</kbd></dd>
               </div>
               <div>
-                <dt>Tactical / chair view</dt>
-                <dd><kbd>B</kbd></dd>
+                <dt>Tactical or chair / exterior views</dt>
+                <dd><kbd>B</kbd><span>/</span><kbd>O</kbd></dd>
               </div>
               <div>
                 <dt>Zoom</dt>
