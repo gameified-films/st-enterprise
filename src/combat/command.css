@@ -40,7 +40,7 @@
   margin: 0;
 }
 #combat :is(#telemetry, #orders, #outcome),
-#combat :is([data-order='scope'], [data-order='orbit']) {
+#combat [data-order='scope'] {
   position: absolute;
   border-radius: 14px;
   background: var(--panel);
@@ -177,7 +177,7 @@
 #combat[data-tone='safe'] #tacticalStatus {
   color: #7dfacd;
 }
-#combat :is([data-order='scope'], [data-order='orbit']) {
+#combat [data-order='scope'] {
   right: max(26px, env(safe-area-inset-right));
   top: var(--top);
   min-height: 42px;
@@ -185,7 +185,7 @@
   font-size: 13px;
   font-weight: 500;
 }
-#combat :is([data-order='scope'], [data-order='orbit']):hover {
+#combat [data-order='scope']:hover {
   background: #1a384c;
 }
 #combat svg {
@@ -447,10 +447,10 @@
     gap: 11px;
     padding: 9px 12px;
   }
-  #combat :is([data-order='scope'], [data-order='orbit']) {
+  #combat [data-order='scope'] {
     right: 14px;
   }
-  #combat :is([data-order='scope'], [data-order='orbit']) svg {
+  #combat [data-order='scope'] svg {
     display: none;
   }
   #interface.engaged #pauseGame {
@@ -463,7 +463,7 @@
     gap: 8px;
   }
   #interface.engaged #pauseGame kbd,
-  #combat :is([data-order='scope'], [data-order='orbit']) kbd {
+  #combat [data-order='scope'] kbd {
     display: none;
   }
   #alerts {
@@ -583,7 +583,7 @@
     left: 7px;
     padding: 0 7px;
   }
-  #combat :is([data-order='scope'], [data-order='orbit']) {
+  #combat [data-order='scope'] {
     right: 7px;
     padding: 0 6px;
   }
@@ -688,18 +688,8 @@
   box-shadow: 0 0 9px #2ed78b;
 }
 
-#combat [data-order='orbit'] {
-  top: calc(var(--top) + 49px);
-}
-@media (max-width: 710px) and (min-height: 501px) {
-  #combat [data-order='orbit'] {
-    top: var(--top);
-    right: 50%;
-    transform: translateX(50%);
-  }
-}
 @media (max-width: 500px) {
-  #combat :is([data-order='scope'], [data-order='orbit']) {
+  #combat [data-order='scope'] {
     padding-inline: 7px;
     font-size: 12px;
   }

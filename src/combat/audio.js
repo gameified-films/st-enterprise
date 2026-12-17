@@ -1,4 +1,5 @@
-import { sample } from './foley.js'
+import { impactPoint } from './encounter.js'
+import { phaserTakes, sample } from './foley.js'
 
 const clamp = (v) => Math.max(-0.96, Math.min(0.96, v))
 // A common pressure bus, a high-frequency path through the glass, and a
@@ -12,9 +13,9 @@ export function combatMix(ctx, destination) {
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
   filter.Q.value = -2
-  filter.frequency.value = 3500
+  filter.frequency.value = 5700
   outside.connect(filter).connect(pressure)
-  outside.gain.value = 0.84
+  outside.gain.value = 0.94
   room.connect(bus)
   pressure.connect(bus)
   const limiter = ctx.createDynamicsCompressor()
@@ -35,11 +36,12 @@ export function combatMix(ctx, destination) {
   // Asymmetric early returns and dark diffuse slap. No feedback loop to
   // survive a rematch or build up with a long held burst.
   for (const [d, gain, pan, hz] of [
-    [0.019, 0.23, -0.89, 3400],
-    [0.034, 0.24, 0.87, 2640],
-    [0.077, 0.16, -0.61, 1720],
+    [0.019, 0.17, -0.89, 3400],
+    [0.034, 0.165, 0.87, 2640],
+    [0.077, 0.118, -0.61, 1720],
     [0.123, 0.14, 0.74, 1170],
     [0.181, 0.09, -0.82, 866],
+    [0.268, 0.063, 0.5, 689],
   ]) {
     const tap = ctx.createDelay(0.3),
       returnGain = ctx.createGain(),
@@ -51,28 +53,42 @@ export function combatMix(ctx, destination) {
     lp.frequency.value = hz
     outside.connect(tap).connect(lp).connect(p).connect(returnGain).connect(room)
   }
-  let mode = 0
-  function perspective(camera, when = ctx.currentTime) {
-    if (mode === camera) return
-    mode = camera
-    const far = camera === 2
-    room.gain.setTargetAtTime(camera ? 0.11 : 1, when, 0.072)
-    outside.gain.setTargetAtTime(far ? 0.76 : camera ? 1 : 0.84, when, 0.073)
-    filter.frequency.setTargetAtTime(far ? 8350 : camera ? 14200 : 3500, when, 0.066)
+  // The listener stays aboard. The pressure is felt through the deck,
+  // while the direct sound depends on where the listener faces.
+  let rightX = 1,
+    rightZ = 0,
+    earX = 0,
+    facing = 1
+  function listener(camera, when = ctx.currentTime) {
+    const m = camera.matrixWorld.elements
+    rightX = m[0]
+    rightZ = m[2]
+    earX = camera.position.x
+    const forward = Math.max(0, m[10])
+    if (Math.abs(forward - facing) < 0.02) return
+    facing = forward
+    filter.frequency.setTargetAtTime(2350 + 3350 * forward, when, 0.083)
+    room.gain.setTargetAtTime(1.17 - 0.17 * forward, when, 0.12)
   }
+  function azimuth(x, z) {
+    return clamp(((x - earX) * rightX) / Math.max(29, -z * 0.46) + rightZ * Math.sign(z) * 0.75)
+  }
+  let barrel = 0
   const voices = []
   const inbound = new Map()
   let stopped = false
   function play(event, when = ctx.currentTime) {
     if (stopped) return
     const { kind, point, id = 0, side = 0, heavy = false, shot } = event
-    // From starboard the two ships trade fire across the stereo field.
-    const cross = mode === 2 ? clamp((-(point?.z || 0) - 83) / 124) : 0
-    const pan = clamp((point?.x || 0) / Math.max(31, -(point?.z || 0) * 0.42) + cross)
+    const pan = point ? azimuth(point.x, point.z) : 0
     let seed = (id + 3) * 257
     const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-    const variant = (id + Math.floor(random() * 3)) % 3
-    const tune = 0.924 + random() * 0.154
+    // Vary successive volleys without changing the simulation's RNG.
+    // Offset the next round after every set of unique takes.
+    const variant =
+      kind === 'phaser' ? barrel + 3 * Math.floor(barrel / phaserTakes) : (id + Math.floor(random() * 3)) % 3
+    if (kind === 'phaser') barrel++
+    const tune = 0.954 + random() * 0.096
     // Only retain the current overlaps. Scheduled events can be rendered
     // at absolute times in OfflineAudioContext using the same voice budget.
     for (let i = voices.length - 1; i >= 0; i--) {
@@ -100,11 +116,11 @@ export function combatMix(ctx, destination) {
       const fly = voice('plasma', 1, 1, pan)
       if (!fly) return
       const rate = fly.source.playbackRate
-      const level = heavy ? 0.38 : 0.255
-      const end = clamp((shot?.point.x ?? -12) / 22)
+      const level = heavy ? 0.55 : 0.39
+      const end = shot ? azimuth(shot.point.x, shot.point.z) : pan
       // Speed up on final approach. A miss crosses to the trailing side,
       // dropping in pitch as the closest point passes the observer.
-      const r = (1.02 / d) * (heavy ? 0.81 : 1) * tune
+      const r = (fly.source.buffer.duration / d) * (heavy ? 0.64 : 0.81) * tune
       rate.setValueAtTime(0.83 * r, when)
       rate.linearRampToValueAtTime(1.18 * r, when + d * 0.76)
       rate.linearRampToValueAtTime(1.69 * r, when + d)
@@ -127,31 +143,37 @@ export function combatMix(ctx, destination) {
       inbound.clear()
     }
     switch (kind) {
-      case 'phaser':
+      case 'phaser': {
+        const image = side * rightX
         voice(
           'battery',
-          0.34,
-          [1.09, 0.94, 1.03][event.bank ?? 0],
-          mode === 2 ? -0.35 : side * 0.65,
-        )?.stereo.pan.setTargetAtTime(mode === 2 ? 0.51 : -side * 0.26, when + 0.036, 0.058)
-        voice('breech', 0.153, 1.17, side * 0.87, 0.009, room)
-        voice('battery', 0.086, 0.92, -side * 0.92, 0.057 + random() * 0.029)
+          0.647,
+          [1.026, 0.97, 1.066][event.bank ?? 0],
+          image * 0.48,
+        )?.stereo.pan.setTargetAtTime(-image * 0.2, when + 0.039, 0.055)
+        voice('breech', 0.062, 1.2, image * 0.8, 0.002, room)
+        voice('charge', 0.519, 1.04, image * 0.21, 0.002, pressure)
         break
+      }
       case 'torpedo':
-        voice('breech', 0.49, 0.65, -0.34, 0, room)
-        voice('tube', 0.51, 1, 0, 0.047)
-        voice('crush', 0.36, 1.13, 0.04, 0.079, pressure)
-        voice('conduit', 0.245, 1.06, 0.68, 0.127, room)
+        voice('breech', 0.56, 0.82, -0.36, 0, room)
+        voice('tube', 0.66, 0.77, 0.07, 0.013)
+        voice('flux', 0.32, 0.85, 0.13, 0.012)?.source.playbackRate.setTargetAtTime(0.56, when + 0.132, 0.25)
+        voice('piston', 0.64, 0.91, 0, 0.023, pressure)
+        voice('charge', 0.53, 0.88, 0, 0, pressure)
+        voice('crush', 0.46, 0.91, 0.09, 0.085, pressure)
+        voice('tail', 0.34, 1.13, 0.1, 0.19, pressure)
+        voice('conduit', 0.18, 1.16, 0.55, 0.142, room)
         break
       case 'plasma':
       case 'heavy':
-        voice('compressor', heavy ? 0.29 : 0.154, heavy ? 0.65 : 1.12)
+        voice('compressor', heavy ? 0.31 : 0.17, heavy ? 0.65 : 1.12)
         if (heavy) voice('tube', 0.25, 0.78, pan)
         passBy()
         break
       case 'miss': {
-        const p = side || Math.sign(pan) || 1
-        const fly = voice('pass', heavy ? 0.56 : 0.39, 1.21, p * 0.36)
+        const p = (side || Math.sign(pan) || 1) * rightX
+        const fly = voice('pass', heavy ? 0.69 : 0.49, 1.21, p * 0.36)
         fly?.source.playbackRate.setTargetAtTime(0.44, when + 0.045, 0.086)
         fly?.stereo.pan.setTargetAtTime(p * 0.96, when, 0.056)
         voice('conduit', 0.116, 1.3, p * 0.78, 0.073, room)
@@ -160,16 +182,22 @@ export function combatMix(ctx, destination) {
       case 'strike':
         voice(
           event.shielded ? 'cell' : 'shear',
-          event.torp ? 0.34 : 0.116,
-          event.torp ? 0.82 : 1.3,
+          event.torp ? 0.28 : 0.047,
+          event.torp ? 0.78 : 1.42,
           pan,
           0.027,
         )
         if (event.torp) voice('crush', 0.28, 1.17, pan, 0.116)
         break
       case 'shield':
-        voice('cell', event.guarded ? 0.31 : heavy ? 0.59 : 0.46, heavy ? 0.72 : 1)
+        voice(
+          'flux',
+          event.guarded ? 0.175 : heavy ? 0.41 : 0.29,
+          heavy ? 0.65 : 0.93,
+        )?.stereo.pan.setTargetAtTime(-pan * 0.57, when + 0.055, 0.157)
+        voice('cell', event.guarded ? 0.29 : heavy ? 0.52 : 0.39, heavy ? 0.72 : 1)
         voice('conduit', event.guarded ? 0.15 : heavy ? 0.36 : 0.24, 1.24, pan, 0.062, room)
+        voice('piston', heavy ? 0.52 : 0.31, 1.1, pan * 0.46, 0.04, pressure)
         if (heavy) voice('crush', 0.33, 1.08, pan * 0.42, 0.076, pressure)
         break
       case 'secondary': {
@@ -185,28 +213,33 @@ export function combatMix(ctx, destination) {
         const inside = kind !== 'victory'
         const big = kind !== 'breach' || heavy
         const p = kind === 'defeat' ? 0 : pan
-        voice('shear', 0.61, big ? 0.81 : 1, p)
-        voice('crush', big ? 0.68 : 0.51, big ? 0.84 : 1, p * 0.35, 0.052, pressure)
+        voice('shear', 0.73, big ? 0.81 : 1, p)
+        voice('charge', big ? 0.56 : 0.44, 0.98, p * 0.32, 0, pressure)
+        voice('tail', big ? 0.54 : 0.39, big ? 0.67 : 0.89, p * 0.13, 0.27, pressure)
+        if (big) voice('growl', 0.36, 0.69, -p * 0.15, 0.14, pressure)
+        voice('piston', big ? 0.67 : 0.5, big ? 0.79 : 1, p * 0.15, 0.018, pressure)
+        voice('crush', big ? 0.81 : 0.62, big ? 0.84 : 1, p * 0.35, 0.052, pressure)
         voice('splinter', 0.31, 1.04, p - 0.26, 0.044)
         voice('splinter', 0.24, 0.82, p + 0.38, 0.16)
         if (inside) {
           voice('conduit', 0.39, 0.81, p, 0.048, room)
           voice('arc', 0.33, 0.96, -p, 0.188 + random() * 0.137, room)
-          voice('conduit', 0.23, 1.11, -p, 0.315, room)
+          voice('collapse', 0.21, big ? 0.78 : 0.92, -p, 0.38, room)
         }
         // Momentary loss of upper frequencies after a severe blow. Leave
         // the low pressure and torn cabling audible through the dropout.
         if (big) {
           outside.gain.setTargetAtTime(0.11, when + 0.124, 0.026)
-          outside.gain.setTargetAtTime(mode === 2 ? 0.76 : mode ? 1 : 0.84, when + 0.396, 0.193)
+          outside.gain.setTargetAtTime(0.94, when + 0.396, 0.193)
         }
         break
       }
       case 'impulse':
-        voice('turbine', 0.214, 1, side * 0.44)
+        voice('turbine', 0.3, 1, side * 0.44)
         break
       case 'charging':
-        voice('ion', 0.21)
+        voice('growl', 0.29, 0.72, 0, 0, pressure)
+        voice('ion', 0.27, 0.61)?.source.playbackRate.setTargetAtTime(0.98, when + 0.48, 0.68)
         break
       case 'disrupt':
         voice('arc', 0.37, 0.86)
@@ -216,30 +249,34 @@ export function combatMix(ctx, destination) {
         voice('shroud', 0.216, 1, 0.67)?.stereo.pan.setTargetAtTime(-0.69, when, 0.55)
         break
       case 'boost':
-        voice('field', 0.265, 1, 0.14)
+        voice('energize', 0.204, 1.01, -0.5, 0, room)?.stereo.pan.setTargetAtTime(0.64, when, 0.25)
+        voice('piston', 0.24, 0.84, 0, 0.04, pressure)
         break
       case 'alert':
-        voice('klaxon', 0.19, 1, 0, 0, room)
+        voice('klaxon', 0.31, 0.87, 0, 0, room)
+        voice('switch', 0.053, 0.81, -0.27, 0, room)
         break
       case 'hot':
-        voice('compressor', 0.23, 0.89, -0.23, 0, room)
+        voice('compressor', 0.119, 0.74, -0.23, 0, room)
         break
       case 'ready':
       case 'lock':
       case 'route':
-        voice('switch', 0.127, kind === 'lock' ? 0.71 : 1.24, 0.18, 0, room)
+        voice('switch', 0.026, kind === 'lock' ? 1.69 : 1.24, 0.18, 0, room)
     }
   }
-  function track(state) {
+  function track(state, when = ctx.currentTime) {
     if (!inbound.size) return
     for (const shot of state.incoming) {
       const voice = inbound.get(shot.id)
       if (!voice) continue
       const u = (state.time - shot.born) / shot.duration
-      const x = shot.point.x + (shot.lock - state.x) * 1.42
-      const pan = mode === 2 ? 0.51 - u * 0.95 : clamp(((1 - u) * shot.origin.x) / 84 + (u * x) / 31)
-      voice.stereo.pan.cancelScheduledValues(ctx.currentTime)
-      voice.stereo.pan.setTargetAtTime(pan, ctx.currentTime, 0.029)
+      const contact = impactPoint(state, shot)
+      const x = shot.origin.x + (contact.x - shot.origin.x) * u
+      const z = shot.origin.z + (contact.z - shot.origin.z) * u
+      const pan = azimuth(x, z)
+      voice.stereo.pan.cancelScheduledValues(when)
+      voice.stereo.pan.setTargetAtTime(pan, when, 0.029)
     }
   }
   function fade() {
@@ -253,5 +290,5 @@ export function combatMix(ctx, destination) {
     for (const v of voices) v.source.stop(ctx.currentTime + 0.112)
     voices.length = 0
   }
-  return { play, fade, perspective, track }
+  return { play, fade, listener, track }
 }

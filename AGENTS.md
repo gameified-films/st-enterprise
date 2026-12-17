@@ -26,11 +26,13 @@ npm run dev
 
 ## Work on the Kharon beta
 
-Keep the simulation on its fixed 60 Hz clock. Share the impact point across damage, audio, lighting and the camera. The exterior views use the same battle state and a lighter version of the recording model. Do not bundle reference clips or sampled film audio with combat.
+Keep the simulation on its fixed 60 Hz clock. Share the impact point across damage, audio, lighting and the camera. Keep combat on the bridge. Use the same ship coordinates for the tactical view and the captain’s view. The listener turns with the player.
+
+The game builds its combat sounds from the measured pitch and energy in `src/combat/contours.json`. For example, E06 provides the phaser bursts and D03 provides the structural rumble. The layer names and time ranges are in `scripts/drive/combat.py`. This optional analysis tool needs separately supplied references. Normal builds and tests use the checked-in measurements. Keep reference recordings, film audio, dialogue and music out of the combat bank.
 
 To build the battle, use `git fetch upstream dev-beta` and `git switch -c scene/first-pass upstream/dev-beta` in place of the two corresponding main-branch commands above. Keep the beta separate from the main release. If the change depends on the battle, compare and submit it against `dev-beta` for review.
 
-Choose **Enter bridge**. From Sol press **2**, **E**, **[**, **J**. Steer with **WASD**, hold **Space** to fire, and press **T** for a torpedo or **Q** to boost shields. Press **B** for the chair view. **O** cycles over the bow, out to both ships and back inside. Test shots from all three positions. Stand up with **E** and use **6** to check the damage schematic. Return with **2** and **E**. Press **X** to retreat, then **X** again during the five-second countdown to cancel. After a fight press **J** to retry or **C** to repair and plot a course.
+Choose **Enter bridge**. From Sol press **2**, **E**, **[**, **J**. Steer with **WASD**, hold **Space** to fire, and press **T** for a torpedo or **Q** to boost shields. Use **B** to switch between the tactical and chair views. Check shots from both positions. Stand up with **E** and use **6** to check the damage schematic. Return with **2** and **E**. Press **X** to retreat, then **X** again during the five-second countdown to cancel. After a fight press **J** to retry or **C** to repair and plot a course.
 
 ## Build a first scene
 
@@ -49,8 +51,8 @@ Choose **Enter bridge**. From Sol press **2**, **E**, **[**, **J**. Steer with *
 | Windshield charts and approach angles | `src/viewer.js`, `src/hologram.js`, `src/approach.js` |
 | Kharon encounter and seated controls | `src/combat/encounter.js`, `src/combat/command.js`, `src/combat/command.css` |
 | Raider, fire and fragments | `src/combat/raider.js`, `src/combat/effects.js`, `src/combat/fire.js` |
-| Glass, exterior cameras and damage | `src/combat/exterior.js`, `src/combat/orbit.js`, `src/combat/damage.glsl`, `src/combat/plating.js` |
-| Combat synthesis and listener | `src/combat/foley.js`, `src/combat/audio.js`, `src/sound.js` |
+| Glass, projectile depth and damage | `src/combat/exterior.js`, `src/combat/damage.glsl`, `src/combat/plating.js` |
+| Combat synthesis and listener | `src/combat/contours.json`, `src/combat/foley.js`, `src/combat/audio.js`, `src/sound.js` |
 | Recoil, spill and instrument displays | `src/combat/response.js`, `src/panels.js`, `src/optics.js` |
 | Destination skies and lighting | `src/voyage.js`, `src/celestial.js`, `src/space.js`, `src/flight-pass.js` |
 | Game audio and synthesis | `src/drive-audio.js`, `public/sound/`, `public/arrival.m4a`, `scripts/drive/` |

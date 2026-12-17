@@ -11,6 +11,64 @@ try {
   await server.listen()
   const page = await browser.newPage()
   await page.goto(server.resolvedUrls.local[0] + 'THREE-LICENSE.txt')
+  const bank = await page.evaluate(async () => {
+    const { sample, phaserTakes } = await import('/src/combat/foley.js')
+    const { default: analysis } = await import('/src/combat/contours.json')
+    const ctx = new OfflineAudioContext(1, 48000, 48000)
+    const unique = new Set()
+    const start = performance.now()
+    for (const name of [
+      'battery',
+      'breech',
+      'tube',
+      'ion',
+      'tail',
+      'collapse',
+      'growl',
+      'flux',
+      'energize',
+      'plasma',
+      'pass',
+      'cell',
+      'shear',
+      'crush',
+      'splinter',
+      'conduit',
+      'arc',
+      'field',
+      'turbine',
+      'shroud',
+      'compressor',
+      'klaxon',
+      'switch',
+      'piston',
+      'charge',
+    ]) {
+      for (let i = 0; i < phaserTakes; i++) {
+        const take = sample(ctx, name, i)
+        if (unique.has(take)) continue
+        if (sample(ctx, name, i) !== take) throw Error('Foley was re-rendered')
+        unique.add(take)
+        const wave = take.getChannelData(0)
+        if (wave[0] !== 0 || wave.at(-1) !== 0 || take.duration < 0.1 || take.duration > 2.2)
+          throw Error('Invalid duration or edge in ' + name)
+        let energy = 0
+        for (const v of wave) {
+          if (!Number.isFinite(v) || Math.abs(v) > 1) throw Error('Unbounded sample in ' + name)
+          energy += v * v
+        }
+        if (energy / wave.length < 0.0001) throw Error('Silent sample in ' + name)
+      }
+    }
+    return {
+      shots: phaserTakes,
+      count: unique.size,
+      layers: Object.keys(analysis.layers).length,
+      ms: Math.round(performance.now() - start),
+    }
+  })
+  console.log('Combat sound bank', bank)
+  assert(bank.count === bank.layers && bank.shots >= 8)
   for (const rate of [44100, 48000]) {
     const stats = await page.evaluate(async (rate) => {
       const { combatMix } = await import('/src/combat/audio.js')
@@ -38,6 +96,7 @@ try {
         if (i === 42 || i === 185) order('torpedo')
         if (i === 112) order('boost')
         advance(0.1, { fire: i > 17 && i < 197, forward: i < 5 ? 1 : 0 })
+        mix.track(s, s.time)
       }
       mix.play({ kind: 'victory' }, 37.85)
       const muted = ctx.suspend(38.3).then(() => {
@@ -73,11 +132,18 @@ try {
       const { combatMix } = await import('/src/combat/audio.js')
       const ctx = new OfflineAudioContext(2, rate * 8, rate)
       const mix = combatMix(ctx, ctx.destination)
-      const shot = { kind: 'phaser', id: 13, side: 1, bank: 1 }
+      const { PerspectiveCamera } = await import('/node_modules/three/build/three.module.js')
+      const camera = new PerspectiveCamera()
+      const shot = { kind: 'shield', id: 13, point: { x: 16, z: -42 } }
+      mix.listener(camera)
       mix.play(shot, 0.25)
-      mix.perspective(1, 1.5)
+      camera.rotation.y = Math.PI
+      camera.updateMatrixWorld()
+      mix.listener(camera, 1.5)
       mix.play(shot, 2.25)
-      mix.perspective(0, 3.5)
+      camera.rotation.y = 0
+      camera.updateMatrixWorld()
+      mix.listener(camera, 3.5)
       mix.play(shot, 4.25)
       // Stack more release layers than the voice budget can accept.
       for (let id = 0; id < 24; id++) mix.play({ kind: 'breach', id, heavy: true }, 5.75)
@@ -97,7 +163,7 @@ try {
       }
       return { peak, change: change / total, residual: residual / total }
     }, rate)
-    console.log('Camera crossfade and overload', comparison)
+    console.log('Bridge listener reversal and overload', comparison)
     assert(comparison.peak < 0.9 && comparison.peak > 0.2)
     assert(comparison.change > 0.08 && comparison.residual < 0.04)
     assert(stats.max < 0.99 && stats.rms > 0.015 && stats.rms < 0.25)

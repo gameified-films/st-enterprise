@@ -17,18 +17,17 @@ vec3 deflector(vec3 color,vec3 ray,vec4 contact,float power) {
   vec2 q=aim-dir.xy/max(.01,-dir.z);
   float age=contact.w;
   float d=length(q*vec2(.89,1.24));
-  d+=.009*sin(q.x*129.+age*15.)*cos(q.y*111.-age*12.);
-  float ring=collision?exp(-abs(d-.44*age)*88.-age*3.):0.;
-  float hit=collision?exp(-d*7.-age*3.45):0.;
-  float a=power*(.16+.53*smoothstep(.1,.44,length(aim*vec2(.6,1.2))));
-  vec2 p=(aim-aim*dot(aim,aim)*.13)*32.;
-  vec2 tile=vec2(1.,1.732);
-  vec2 hex1=mod(p,tile)-.5*tile,hex2=mod(p+.5*tile,tile)-.5*tile;
-  vec2 cell=abs(dot(hex1,hex1)<dot(hex2,hex2)?hex1:hex2);
-  float edge=max(cell.x,dot(cell,vec2(.5,.866)));
-  float line=smoothstep(.446,.491,edge);
-  color+=vec3(.093,.62,1.)*(ring*.49+hit*1.1+a*.18);
-  color+=vec3(.34,.9,1.)*line*(hit*.82+a*.56+ring);
+  // A disturbance races along the shield. Break up the wave front so
+  // only scattered filaments of gas light up around the impact point.
+  vec3 gas=fog(aim*11.+battleTime*vec2(-.36,.09)).xyz;
+  d+=(gas.x-.5)*.037+(gas.z-.5)*.013;
+  float offset=abs(d-.49*age);
+  float ring=collision?exp(-offset*82.-age*3.6)*smoothstep(.19,.72,gas.y):0.;
+  float hit=collision?exp(-max(0.,d)*10.7-age*4.7):0.;
+  float arc=exp(-abs(gas.y-.54)*34.);
+  float a=power*(.09+.56*smoothstep(.1,.44,length(aim*vec2(.6,1.2))));
+  color+=vec3(.12,.48,1.)*(ring*.37+hit*(.46+.62*gas.z)+a*(.12+.12*gas.z));
+  color+=vec3(.57,.94,1.)*arc*(.38*hit+.06*a+ring*.35);
   return color;
 }
 

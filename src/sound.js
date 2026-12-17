@@ -124,9 +124,9 @@ export function setNightWatch(enabled) {
 }
 
 let cabinTarget
-export function audioPosition(camera, aperture = 1, exterior = 0) {
+export function audioPosition(camera, aperture = 1) {
   if (!requested || document.hidden || !room) return
-  const target = exterior ? 0.125 : camera.position.z > threshold ? 0.44 + 0.56 * aperture : 1
+  const target = camera.position.z > threshold ? 0.44 + 0.56 * aperture : 1
   if (target !== cabinTarget) {
     room.cabin.gain.setTargetAtTime(target, ctx.currentTime, 0.28)
     cabinTarget = target
@@ -268,9 +268,9 @@ let combat
 export function prepareBattleSound() {
   if (requested) warmFoley(ctx)
 }
-export function listenToBattle(s, view) {
+export function listenToBattle(s, camera) {
   if (!s || !combat) return
-  combat.perspective(view)
+  combat.listener(camera)
   combat.track(s)
 }
 export function battleSound(event) {

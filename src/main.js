@@ -65,7 +65,6 @@ function start() {
     } else requestAnimationFrame(frame)
   }
   const room = buildRoom(scene, !(inspection && new URLSearchParams(location.search).has('cinematic')))
-  const glass = room.room.getObjectByName('Forward observation glass').material.uniforms
   const projectedAxis = new T.Vector3()
   const focus = new T.Vector2()
   const cached = software ? flightPass(renderer, scene, camera, driveAxis) : null
@@ -142,10 +141,9 @@ function start() {
     // Apply inertia in deck coordinates before culling. Every rendered object
     // sees the same physical camera. Never feed this offset into navigation.
     const { bank = 0, lateral = 0, load = 0, stretch = 0, rumble = 0 } = warp.frame
-    if (warp.running && systems[warp.destination]?.hostile) prepareEncounter(renderer, glass)
+    if (warp.running && systems[warp.destination]?.hostile) prepareEncounter(renderer)
     const battle = warp.encounter
     response(battle, reduced)
-    listenToBattle(battle, warp.battle.exterior || 0)
     const driftWeight = battle?.phase === 'retreat' ? Math.exp(1.4 * (battle.end - battle.time)) : 1
     const reuse = cached && (stationary || (quick && warp.active))
     if (nav.aperture !== lastAperture) {
@@ -212,18 +210,16 @@ function start() {
       room.effects.group.visible,
       room.effects.hud.visible,
       spill.value,
-      warp.battle.exterior,
-      glass,
     )
     updatePanels(t, battle, reduced)
     room.effects.update(camera, reduced ? 0 : t, nav.aperture)
-    audioPosition(camera, nav.aperture, warp.battle.exterior)
-    if (!warp.battle.exterior)
-      strainPass(stretch, fore, focus, () => {
-        if (!quick) lens.render(scene, reuse ? cached.render : null)
-        else if (reuse) cached.render()
-        else renderer.render(scene, camera)
-      })
+    audioPosition(camera, nav.aperture)
+    listenToBattle(battle, camera)
+    strainPass(stretch, fore, focus, () => {
+      if (!quick) lens.render(scene, reuse ? cached.render : null)
+      else if (reuse) cached.render()
+      else renderer.render(scene, camera)
+    })
     if (camera.zoom !== restZoom) {
       camera.zoom = restZoom
       camera.updateProjectionMatrix()

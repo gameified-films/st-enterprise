@@ -60,7 +60,6 @@ try {
           travel: warp.running,
           playing: warp.battle.active,
           tactical: warp.battle.tactical,
-          exterior: warp.battle.exterior,
         }
       })
     const step = (dt) =>
@@ -87,19 +86,6 @@ try {
           gl.UNSIGNED_BYTE,
           pixels,
         )
-        if (warp.battle.exterior === 2) {
-          // A black sky still passes the nonzero check below if one star
-          // lands in the centre. Require a visible area of cool hull paint.
-          const w = Math.floor(gl.drawingBufferWidth / 3),
-            h = Math.floor(gl.drawingBufferHeight / 3)
-          const image = new Uint8Array(4 * w * h)
-          gl.readPixels(w, h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, image)
-          let ship = 0
-          for (let i = 0; i < image.length; i += 4) {
-            if (image[i + 2] > 55 && image[i + 2] > image[i] * 1.09) ship++
-          }
-          if (ship < w * h * 0.04) throw Error('Wide shot lost the ship')
-        }
         if (
           !eye.equals(camera.position) ||
           !look.equals(camera.quaternion) ||
@@ -222,12 +208,10 @@ try {
     await layouts('combat')
     await step(2.6)
     await draw('lock')
-    for (const exterior of [1, 2, 0]) {
-      if (touch) await click(order('orbit'))
-      else await key('o')
-      assert.equal((await state()).exterior, exterior)
-      await draw('orbit-' + exterior, exterior === 2)
-    }
+    assert.equal(await page.locator('[data-order="orbit"]').count(), 0)
+    if (!touch) await key('o')
+    assert((await state()).tactical)
+    await draw('glass', true)
     if (touch) {
       const devtools = await page.context().newCDPSession(page)
       const point = async (action, id) => {
@@ -271,6 +255,11 @@ try {
       assert(!(await state()).escape, 'A single tap must cancel once')
       await step(0.32)
       await draw('boost')
+      await click(order('scope'))
+      assert(!(await state()).tactical)
+      await draw('chair')
+      await click(order('scope'))
+      assert((await state()).tactical)
     } else {
       await page.keyboard.down('Space')
       await page.keyboard.down('d')

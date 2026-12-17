@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { impactPoint } from './encounter.js'
+import { impactPoint, socket } from './encounter.js'
 
-// Bridge, exterior and the software renderer read the same short history.
+// Glazing, bridge spill and recoil read the same short history.
 // XYZ = local point, W = irradiance. One slot per light type keeps the
 // per-fragment cost independent of particle and volley counts.
 export const flashes = {
@@ -33,21 +33,26 @@ export function response(s, reduced) {
       u * u * (shot.heavy ? 2 : 1),
     )
   }
-  for (const shot of s.pulses) {
+  // Reflect the actual outgoing paths across the plating. The bright
+  // discharge stays on its bank while the pool of light races over the rim.
+  function outbound(shot, lamp, intensity) {
     const u = (s.time - shot.born) / shot.duration
-    light(
-      batteryLight,
-      { x: shot.origin.x * (1 - u * 0.43), y: shot.origin.y + 7 * u, z: shot.origin.z - u * 64 },
-      (1 - u) * 1.2,
-    )
+    const a = shot.origin,
+      b = socket(s.target, shot.local)
+    const x = a.x + (b.x - a.x) * u
+    const y = a.y + (b.y - a.y) * u
+    const z = a.z + (b.z - a.z) * u
+    light(lamp, { x, y, z }, intensity * (1 - u))
   }
+  for (const shot of s.pulses) outbound(shot, batteryLight, 1.72)
+  for (const shot of s.shots) outbound(shot, tubeLight, 1.91)
   const b = breaker.value
   for (const e of s.events) {
     const age = s.time - e.born
     if (age > 1.8) continue
     const k = e.kind
-    if (k === 'phaser') light(batteryLight, e.point, 2.18 * Math.exp(-age * 12))
-    if (k === 'torpedo') light(tubeLight, e.point, 2.42 * Math.exp(-age * 6))
+    if (k === 'phaser') light(batteryLight, e.point, 1.96 * Math.exp(-age * 16))
+    if (k === 'torpedo') light(tubeLight, e.point, 2.13 * Math.exp(-age * 10))
     if (k === 'shield') light(tubeLight, e.point, 2.26 * Math.exp(-age * 5))
     if (k === 'miss') light(plasmaLight, e.point, 1.21 * Math.exp(-age * 11))
     const hull = k === 'breach' || k === 'defeat'

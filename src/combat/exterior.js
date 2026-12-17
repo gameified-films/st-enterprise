@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { orbitView } from './orbit.js'
 import { flashes } from './response.js'
 import { raider } from './raider.js'
 import { effects } from './effects.js'
@@ -30,7 +29,7 @@ export const combatUniforms = {
   wounds: { value: 0 },
   scars: { value: Array.from({ length: maxScars }, () => new T.Vector4()) },
 }
-function makeScene(renderer, sky) {
+function makeScene(renderer) {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera((360 * Math.atan(halfHeight)) / Math.PI, aspect, 0.5, 600)
   const model = raider()
@@ -43,28 +42,7 @@ function makeScene(renderer, sky) {
   // Queue compilation during the turn without clearing or drawing the
   // player’s canvas. Unsupported drivers still compile on the first draw.
   if (renderer.extensions.has('KHR_parallel_shader_compile')) renderer.compileAsync(scene, camera)
-  let orbit
-  const setup = orbitView(renderer, scene, sky)
-  function prepareView() {
-    if (orbit) return
-    orbit = setup.next().value
-    if (!orbit) schedule()
-  }
-  function schedule() {
-    if (window.requestIdleCallback) window.requestIdleCallback(prepareView, { timeout: 1200 })
-    else setTimeout(prepareView, 170)
-  }
-  schedule()
-  return function render(eye, s, quick, flare, reduced, mode) {
-    if (mode) {
-      // A direct jump or an immediate camera request can beat the idle work.
-      while (!orbit) orbit = setup.next().value
-      const outside = orbit(s, eye.aspect, mode, reduced)
-      draw(s, outside, flare, quick, reduced)
-      renderer.render(scene, outside)
-      return buffer.texture
-    }
-    orbit?.(s, eye.aspect, 0, reduced)
+  return function render(eye, s, quick, flare, reduced) {
     const height = quick ? 320 : Math.min(1050, Math.max(540, Math.round(renderer.domElement.height * 0.98)))
     buffer.setSize(Math.ceil(height * aspect), height)
     camera.position.copy(eye.position)
@@ -86,11 +64,11 @@ function makeScene(renderer, sky) {
 }
 
 let draw
-export function prepareEncounter(renderer, sky) {
-  draw ??= makeScene(renderer, sky)
+export function prepareEncounter(renderer) {
+  draw ??= makeScene(renderer)
 }
 
-export function drawEncounter(renderer, camera, s, quick, reduced, flare, hud, spill, mode = 0, sky) {
+export function drawEncounter(renderer, camera, s, quick, reduced, flare, hud, spill) {
   const u = combatUniforms
   u.battleTime.value = s ? s.time : -1
   u.wounds.value = s ? s.scars.length : 0
@@ -152,6 +130,6 @@ export function drawEncounter(renderer, camera, s, quick, reduced, flare, hud, s
   // Multiple blasts can overlap within one frame. Keep specular highlights
   // and plating legible even during a chain reaction at point blank range.
   spill.clampScalar(0, 1.26)
-  prepareEncounter(renderer, sky)
-  u.skirmish.value = draw(camera, s, quick, flare && !reduced ? 1 : 0, reduced, mode)
+  prepareEncounter(renderer)
+  u.skirmish.value = draw(camera, s, quick, flare && !reduced ? 1 : 0, reduced)
 }

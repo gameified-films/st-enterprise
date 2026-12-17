@@ -296,11 +296,11 @@ export function effects(scene, model) {
     if (t < life) {
       const peak = Math.exp(-t * 14) * dim
       const flash = peak + Math.exp(-t * 4.55) * 0.36
-      glow(at, scale * (8 + 6 * t), amber, flash * 1.82)
+      glow(at, scale * (8 + 6 * t), amber, flash * 1.33)
       glow(at, scale * 6.8, white, 3.2 * peak)
       glow(at, scale * 21, amber, 0.63 * flash)
-      glow(at, scale * 26, white, 2.7 * flash * streak, 3, scale * 1.48)
-      glow(at, scale * 52, amber, 0.56 * flash * streak, 3, scale * 4)
+      glow(at, scale * 26, white, 1.06 * flash * streak, 3, scale * 1.48)
+      glow(at, scale * 52, amber, 0.32 * flash * streak, 3, scale * 4)
       // Off-axis blowout, then turbulent lobes and a dark pressure cap.
       const n = major ? (fast ? 8 : 13) : 5
       for (let k = 0; k < n; k++) {
@@ -318,7 +318,7 @@ export function effects(scene, model) {
           dist * (rand(i + 4) - 0.36) * 1.6,
         )
         fire.add(q, radius, u, i + 0.1)
-        if (k % 3 === 0) glow(q, radius * 3.5, amber, 0.69 * Math.exp(-age * 3.81) * dim)
+        if (k % 3 === 0) glow(q, radius * 3.5, amber, 0.4 * Math.exp(-age * 3.81) * dim)
       }
     }
     spray(at, t, id, panels ? (fast ? 64 : 107) : 27, Math.min(scale * 15, 45), amber, panels ? 21 : 0)
@@ -342,11 +342,15 @@ export function effects(scene, model) {
     glow(q, (heavy ? 2.52 : 1.72) * size, white, 1.17)
     glow(q, (beam ? 7.3 : 11.4) * size, color, streak * 1.21, 3, size * 0.83)
     if (heavy) {
-      glow(q, size * 11, color, 0.52)
-      for (let j = 0; j < 9; j++) {
-        const angle = j * 2.39 + u * 16
-        const tip = point(q, Math.sin(angle) * size * 1.59, Math.cos(angle) * size * 1.59)
-        line(q, tip, 0.37, white, 0.9, 4)
+      // Hot, ragged ejecta in the wake. Use the existing light stream.
+      for (let i = 0; i < 9; i++) {
+        const phase = (u * 4.3 + i * 0.618) % 1
+        const fleck = lerp(a, b, Math.max(0, u - (phase * 21) / path))
+        const theta = i * 4.1 + u * 1.8
+        const r = (0.3 + phase * 1.16) * size
+        const dx = Math.cos(theta) * r,
+          dy = Math.sin(theta) * r
+        line(point(fleck, dx, dy), point(fleck, dx * 0.63, dy * 0.63, -4.4), 0.31, blue, 1.19 * (1 - phase))
       }
     }
     if (u < 0.42) {
@@ -364,15 +368,6 @@ export function effects(scene, model) {
     debris.begin()
     fire.begin()
     const t = s.time
-    if (cam.position.z > 80) {
-      for (const side of [-1, 1]) {
-        const pos = { x: side * 32.99, y: 1.33, z: 230.25 }
-        glow(pos, 27, blue, 1.28)
-        glow(pos, 45, blue, 0.76 * streak, 3, 3.1)
-        glow({ x: side * 5.45, y: -10.4, z: 72 }, 14, red, 0.93)
-        glow({ x: side * 70, y: -7.75, z: 0 }, 7, side < 0 ? red : green, 0.68 + 0.3 * Math.cos(2 * t))
-      }
-    }
     const energy = s.end ? 0 : 1 - ease(0, 1.2, s.nextVolley - t)
     const { uniforms: u } = model.material
     u.clock.value = t
@@ -396,10 +391,10 @@ export function effects(scene, model) {
       for (const side of [-1, 1]) {
         p.set(side * 22.32, -2, 10.2).applyMatrix4(model.matrix)
         glow(p, 5.4, teal, 0.72 * s.visibility)
-        glow(p, 11.2, teal, 0.46 * s.visibility * flare, 3, 0.74)
+        glow(p, 9, teal, 0.22 * s.visibility * flare, 3, 0.74)
       }
       p.set(0, -0.61, 12.52).applyMatrix4(model.matrix)
-      glow(p, 4.6 + energy * 10, green, (0.68 + energy) * s.visibility)
+      glow(p, 4.6 + energy * 10, green, (0.41 + energy * 0.8) * s.visibility)
       glow(p, 13 + energy * 9, green, (0.51 + energy) * s.visibility * flare, 3, 1.4)
       if (charging(s)) {
         // The inward-moving rings converge at release. A broken charge
@@ -409,7 +404,7 @@ export function effects(scene, model) {
         glow(p, 4 + 17 * power, green, 0.28 + 0.44 * power)
         for (let i = 0; i < 2; i++) {
           const r = eta / chargeTime + i * 0.22
-          glow(p, 1 + 14 * r, teal, 0.68 * (1 - ease(0.86, 1.18, r)), 2)
+          glow(p, 1 + 14 * r, teal, 0.28 * (1 - ease(0.86, 1.18, r)), 2, 0.75 + 9 * r)
         }
       }
       for (let k = 0; k < s.burns.length; k++) {
@@ -431,7 +426,7 @@ export function effects(scene, model) {
       if (!bolt.origin) continue
       const age = t - bolt.born
       const impact = impactPoint(s, bolt)
-      projectile(bolt.origin, impact, age / bolt.duration, green, bolt.heavy ? 2.43 : 1.37, 'plasma')
+      projectile(bolt.origin, impact, age / bolt.duration, green, bolt.heavy ? 1.88 : 1.07, 'plasma')
       const local = bolt.local
       u.launch.value.set(local.x, local.y, local.z, Math.exp(-age * 9) * dim)
     }
@@ -441,14 +436,14 @@ export function effects(scene, model) {
         socket(target, shot.local),
         (t - shot.born) / shot.duration,
         blue,
-        2.13,
+        1.77,
         'torpedo',
       )
     }
     for (const shot of s.pulses) {
       const end = socket(target, shot.local)
       const u0 = (t - shot.born) / shot.duration
-      projectile(shot.origin, end, u0, red, 1.49, 'pulse')
+      projectile(shot.origin, end, u0, red, 1.12, 'pulse')
       if (u0 > 0.68) u.hit.value.set(shot.local.x, shot.local.y, shot.local.z, (u0 - 0.68) * 1.6)
     }
     for (const e of s.events) {
@@ -457,7 +452,7 @@ export function effects(scene, model) {
       if (e.kind === 'phaser' && age < 0.29) {
         const strength = Math.exp(-age * 13.3) * dim
         glow(at, 10, red, 1.34 * strength)
-        glow(at, 26, red, 1.6 * strength * streak, 3, 1.33)
+        glow(at, 26, red, 1.01 * strength * streak, 3, 1.33)
       }
       if (e.kind === 'strike' && age < 1.43) {
         const local = e.local
@@ -469,7 +464,7 @@ export function effects(scene, model) {
           const radius = e.torp ? 16 : 9
           glow(b, radius, teal, 1.53 * intensity)
           glow(b, radius * 0.56, white, 2.23 * intensity * dim)
-          glow(b, radius * (0.19 + age * 2.38), teal, 0.66 * Math.exp(-age * 6), 2)
+          glow(b, radius * (0.19 + age * 2.38), teal, 0.28 * Math.exp(-age * 6), 2)
           spray(b, age, e.id, 14, radius * 1.75, teal)
         } else burst(b, age, e.id, e.torp ? 1.98 : 0.88)
       }
@@ -498,13 +493,13 @@ export function effects(scene, model) {
       if (e.kind === 'miss' && age < 0.44) {
         const sign = e.side
         const end = point(at, sign * 44, 5, 32)
-        projectile(at, end, age / 0.44, green, e.shot.heavy ? 2.43 : 1.37, 'plasma')
+        projectile(at, end, age / 0.44, green, e.shot.heavy ? 1.88 : 1.07, 'plasma')
       }
       if (e.kind === 'shield' && age < 0.89) {
         const flash = Math.exp(-age * 8) * dim
         glow(at, 10, green, 1.4 * flash)
-        glow(at, 18 + age * 35, blue, 0.71 * flash, 2, 10 + age * 22)
-        glow(at, 28, teal, streak * 1.68 * flash, 3, 2.1)
+        glow(at, 17 + age * 35, blue, 0.37 * flash, 0, 8 + age * 22)
+        glow(at, 23, teal, streak * 1.32 * flash, 3, 1.7)
         spray(at, age, e.id, 36, 10, blue)
       }
       if (e.kind === 'breach') burst(at, age, e.id, e.heavy ? 1.58 : 1, true)
